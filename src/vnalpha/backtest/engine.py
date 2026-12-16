@@ -37,7 +37,18 @@ class BTResult:
     positions: pd.DataFrame
     trades: pd.DataFrame
     turnover: pd.Series
-    blocked: pd.DataFrame  # date, symbol, reason; Task 4.2 adds locks/T+2/ADV reasons
+    blocked: pd.DataFrame  # date, symbol, reason: untradable/locked_up/locked_down/t2/adv_cap
+
+
+def locked_up(p: Panel, tol: float) -> pd.DataFrame:
+    """Close at the day high and up >= band - tol vs the previous available close (ffilled)."""
+    ret = p.close / p.close.ffill().shift() - 1
+    return (p.close == p.high) & (ret >= p.band - tol)
+
+
+def locked_down(p: Panel, tol: float) -> pd.DataFrame:
+    ret = p.close / p.close.ffill().shift() - 1
+    return (p.close == p.low) & (ret <= -p.band + tol)
 
 
 def run_backtest(target: pd.DataFrame, p: Panel, cfg: BTConfig, start=None, end=None) -> BTResult:
@@ -59,6 +70,21 @@ def run_backtest(target: pd.DataFrame, p: Panel, cfg: BTConfig, start=None, end=
     delist_day = last_bar.where((gap >= 20) & (last_bar < p.index[-1])).to_numpy()
 
     fr = cfg.frictionless
+    lu, ld = (
+        locked_up(p, cfg.lock_tol).loc[days].to_numpy(),
+        locked_down(p, cfg.lock_tol).loc[days].to_numpy(),
+    )
+    tr = p.tradable.loc[days].to_numpy()
+    # ADV through the previous session only (no lookahead); no history -> cap 0
+    adv = (
+        p.value.rolling(cfg.adv_window, min_periods=1)
+        .mean()
+        .shift()
+        .loc[days]
+        .fillna(0.0)
+        .to_numpy()
+    )
+    buys = np.zeros(close.shape)  # shares bought per session, for T+n settlement
     c = cfg.costs.scale(0) if fr else cfg.costs
     buy_f, sell_f = 1 + c.fee + c.slippage, 1 - c.fee - c.slippage - c.sell_tax
     sh, cash = np.zeros(close.shape[1]), cfg.init_nav
@@ -81,10 +107,25 @@ def run_backtest(target: pd.DataFrame, p: Panel, cfg: BTConfig, start=None, end=
         if d in tgt:
             nav_pre = cash + (sh * ff[i]).sum()
             ok = ~np.isnan(px) & ~(delist_day <= d.to_datetime64())
+            if not fr:
+                ok &= tr[i]
             blocked += [(d, s, "untradable") for s in syms[~ok & ((tgt[d] > 0) | (sh > 0))]]
             raw = np.where(ok, tgt[d] * nav_pre / np.where(ok, px, 1.0), 0.0)
             want = raw if fr else np.floor(raw / cfg.lot) * cfg.lot
             want = np.where(ok, want, sh)  # cannot trade without a price: keep holding
+            if not fr:
+                cap = np.floor(cfg.adv_cap * adv[i] / np.where(ok, px, 1.0) / cfg.lot) * cfg.lot
+                sellable = np.maximum(sh - buys[max(0, i - cfg.settle_days + 1) : i].sum(0), 0.0)
+                up, dn = want > sh, want < sh
+                for m, why in ((up & lu[i], "locked_up"), (dn & ld[i], "locked_down")):
+                    blocked += [(d, s, why) for s in syms[m]]
+                    want = np.where(m, sh, want)
+                m = up & ~lu[i] & (want > np.maximum(sh, cap))
+                blocked += [(d, s, "adv_cap") for s in syms[m]]
+                want = np.where(m, np.maximum(sh, cap), want)
+                m = dn & ~ld[i] & (sh - want > sellable)
+                blocked += [(d, s, "t2") for s in syms[m]]
+                want = np.where(m, sh - sellable, want)
             for j in np.flatnonzero(want < sh):
                 traded += trade(d, j, want[j] - sh[j], px[j], "sell")
             buy = np.where(want > sh, want - sh, 0.0)
@@ -94,6 +135,7 @@ def run_backtest(target: pd.DataFrame, p: Panel, cfg: BTConfig, start=None, end=
                 buy = buy if fr else np.floor(buy / cfg.lot) * cfg.lot
             for j in np.flatnonzero(buy > 0):
                 traded += trade(d, j, buy[j], px[j], "buy")
+                buys[i, j] += buy[j]
             turn[d] = traded / nav_pre
         nav.append(cash + (sh * ff[i]).sum())
         pos.append(sh.copy())
