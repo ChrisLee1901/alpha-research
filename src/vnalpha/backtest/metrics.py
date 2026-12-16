@@ -17,7 +17,8 @@ def perf_stats(nav: pd.Series, bench: pd.Series | None = None, periods: int = 25
     """Annualised stats from a NAV series; bench is a NAV series (beta/alpha/ir NaN without it)."""
     r = nav.pct_change().dropna()
     vol = r.std(ddof=1) * np.sqrt(periods)
-    down = r[r < 0].std(ddof=1) * np.sqrt(periods)
+    # Sortino: annualised mean over downside deviation (RMS of min(r, 0) over all days, target 0)
+    down = np.sqrt((np.minimum(r, 0) ** 2).mean() * periods)
     cagr = (nav.iloc[-1] / nav.iloc[0]) ** (periods / len(r)) - 1
     mdd = (nav / nav.cummax() - 1).min()
     w = nav.resample("W-FRI").last().pct_change().dropna()
@@ -35,7 +36,7 @@ def perf_stats(nav: pd.Series, bench: pd.Series | None = None, periods: int = 25
         "cagr": float(cagr),
         "vol": float(vol),
         "sharpe": _sharpe(r.to_numpy(), periods),
-        "sortino": float(cagr / down) if down > _EPS else np.nan,
+        "sortino": float(r.mean() * periods / down) if down > _EPS else np.nan,
         "mdd": float(mdd),
         "calmar": float(cagr / -mdd) if mdd < 0 else np.nan,
         "beta": float(beta),

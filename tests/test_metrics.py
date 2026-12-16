@@ -48,6 +48,45 @@ def test_dsr_decreases_with_trials():
     assert deflated_sharpe(r, t50) < deflated_sharpe(r, t5) < psr(r, 0.0)
 
 
+def test_sortino_standard():
+    r = _ret()
+    d = _nav(r).pct_change().dropna()
+    want = d.mean() * 252 / np.sqrt((np.minimum(d, 0) ** 2).mean() * 252)
+    assert abs(perf_stats(_nav(r))["sortino"] - want) < 1e-9 * abs(want)
+
+
+def test_weekly_win_rate_and_profit_factor():
+    # one bar per Friday: weekly returns +10%, -5%, +2%
+    nav = pd.Series(
+        [1.0, 1.1, 1.045, 1.0659], index=pd.date_range("2020-01-03", periods=4, freq="W-FRI")
+    )
+    s = perf_stats(nav)
+    assert abs(s["weekly_win_rate"] - 2 / 3) < 1e-12
+    assert abs(s["profit_factor"] - 0.12 / 0.05) < 1e-9
+
+
+def test_bench_beta_alpha_ir():
+    b = _ret(sd=0.012)
+    r = 0.0002 + 1.5 * b
+    s = perf_stats(_nav(r), bench=_nav(b))
+    assert abs(s["beta"] - 1.5) < 1e-9
+    assert abs(s["alpha_ann"] - 0.0002 * 252) < 1e-9
+    ex = (r - b).iloc[1:]  # first day has no return
+    assert abs(s["ir"] - ex.mean() / ex.std(ddof=1) * np.sqrt(252)) < 1e-9
+
+
+def test_perf_stats_keys():
+    keys = {"cagr", "vol", "sharpe", "sortino", "mdd", "calmar", "beta", "alpha_ann", "ir"}
+    keys |= {"weekly_win_rate", "profit_factor", "n_days"}
+    assert set(perf_stats(_nav(_ret()))) == keys and len(keys) == 12
+
+
+def test_dsr_two_trials_known_sr0():
+    # N=2: ppf(1-1/2)=0, so SR0 = std([0, 0.1]) * gamma * ppf(1-1/(2e)) = 0.0707107*0.5772157*0.9005
+    r = _ret()
+    assert abs(deflated_sharpe(r, np.array([0.0, 0.1])) - psr(r, 0.036752)) < 1e-5
+
+
 def test_bootstrap_ci_contains_point():
     r = _ret()
     lo, hi = block_bootstrap_sharpe_ci(r)
