@@ -42,3 +42,8 @@ def test_bad_values_rejected(tmp_path, old, new, word):
     bad.write_text(text.replace(old, new, 1), encoding="utf-8")
     with pytest.raises(ValueError, match=word):
         load_config(bad)
+
+
+def test_costs_and_bt_typed():
+    cfg = load_config()
+    assert cfg.costs.sell_tax == 0.001 and cfg.bt.lot == 100 and cfg.bt.costs is cfg.costs

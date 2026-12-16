@@ -7,6 +7,8 @@ from typing import Literal
 
 import pandas as pd
 
+from vnalpha.backtest.engine import BTConfig, Costs
+
 
 @dataclass(frozen=True)
 class FactorSpec:
@@ -28,8 +30,8 @@ class Config:
     adv_window: int
     quantiles: int
     factors: dict[str, FactorSpec]
-    costs: dict[str, float]  # shortcut: plain dict, Task 4.1 turns it into Costs
-    bt: dict[str, float]  # shortcut: plain dict, Task 4.1 turns it into BTConfig
+    costs: Costs
+    bt: BTConfig  # bt.costs is costs
     keep_t: float
     hlz_t: float
     bh_q: float
@@ -50,6 +52,9 @@ def load_config(path: Path = Path("configs/prereg.toml")) -> Config:
     with open(path, "rb") as f:
         t = tomllib.load(f)
     u, bt, r = t["universe"], t["backtest"], t["rules"]
+    costs = Costs(**t["costs"])
+    bt_keys = BTConfig.__dataclass_fields__.keys() - {"costs"}  # `quantiles` lives in Config
+    bt_cfg = BTConfig(**{k: v for k, v in bt.items() if k in bt_keys}, costs=costs)
     return Config(
         train_end=pd.Timestamp(t["split"]["train_end"]),
         valid_end=pd.Timestamp(t["split"]["valid_end"]),
@@ -61,8 +66,8 @@ def load_config(path: Path = Path("configs/prereg.toml")) -> Config:
         adv_window=u["adv_window"],
         quantiles=bt["quantiles"],
         factors={k: _factor(k, v) for k, v in t["factors"].items()},
-        costs=t["costs"],
-        bt=bt,
+        costs=costs,
+        bt=bt_cfg,
         keep_t=r["keep_t"],
         hlz_t=r["hlz_t"],
         bh_q=r["bh_q"],
