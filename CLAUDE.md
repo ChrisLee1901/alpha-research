@@ -17,12 +17,13 @@ Project portfolio cho CV **Quant Researcher**: nghiên cứu khai báo trước 
 5. **Chi phí luôn bật trong kết quả headline:** phí 0,15%/chiều, thuế bán 0,1%, slippage 0,05%/chiều; luôn báo cả gross và net.
 6. **Dữ liệu không lên repo.** `data/` gitignore. Không commit response thô từ SSI/VCI/Yahoo/CafeF (endpoint không có ToS). Fixture test là JSON nhỏ tự viết tay. Unit test và CI không gọi mạng (test mạng đánh dấu `@pytest.mark.network`).
 7. **Số trong README/report/CV lấy từ `results/*.json`**, không gõ tay, không làm tròn có lợi.
-8. Không commit hay push khi người dùng chưa yêu cầu theo plan. Không dùng `vnstock` (gen 6 cần key broker + gói trả phí).
+8. **Đóng băng `data/` trước khi đánh giá ở Phase 3-5**; ghi data vintage (ngày cuối panel + `fetched_at` trong manifest) vào notes của trial. `download` viết lại lịch sử điều chỉnh nên bước nối thêm ngày mới ở Phase 6 không phải append thuần: return quá khứ không đổi nhưng giá tuyệt đối và `value` có thể đổi.
+9. Không commit hay push khi người dùng chưa yêu cầu theo plan. Không dùng `vnstock` (gen 6 cần key broker + gói trả phí).
 
 ## Quy ước
 
 - Kiểu dữ liệu chung (`Panel`, `Config`, `FactorSpec`, `Costs`, `BTConfig`, `BTResult`, `FACTORS`…) định nghĩa một lần, xem bảng trong `docs/superpowers/plans/phases/00-shared.md`. Không định nghĩa lại.
-- Panel dạng wide: index = lịch giao dịch (ngày có bar VNINDEX), columns = mã. Giá VND (SSI nghìn VND × 1000). `value = close × volume`.
+- Panel dạng wide: index = lịch giao dịch (ngày có bar VNINDEX), columns = mã. Giá VND: `close` là VCI điều chỉnh ngược, `volume` là volume gốc, `value = close × F × volume` (giá trị khớp theo giá gốc, F từ SSI stock-info, bậc thang, gần đúng trong năm). Volume điều chỉnh = `value/close`. `tradable = close.notna() & volume > 0`. Bar trước phiên HOSE đầu tiên bị che.
 - Factor là hàm thuần `Panel -> DataFrame` trả giá trị thô; tiền xử lý qua `compute_factor`. Chiều khai báo nhân ở tầng đánh giá, không nhân trong factor.
 - Seed 0 ở mọi nơi ngẫu nhiên. Ngày là `pd.Timestamp` tz-naive.
 - Code, docstring, README, report bằng tiếng Anh; `reports/tom-tat-vi.md`, plan và `docs/decisions.md` bằng tiếng Việt.
@@ -37,7 +38,7 @@ uv sync
 uv run pytest -q                        # mặc định bỏ test network
 uv run pytest -q -m network             # probe endpoint thật
 uv run ruff check . && uv run ruff format --check .
-uv run vnalpha download                 # SSI → data/raw, tăng dần tới phiên mới nhất
+uv run vnalpha download                 # VCI giá điều chỉnh (tải lại TOÀN BỘ mỗi lần, ghi đè) + SSI stock-info → data/raw
 uv run vnalpha build                    # panel + universe (2b chính; 10b, 20b biến thể) + reports/data_quality.md
 uv run vnalpha evaluate                 # factor tear sheet + keep/kill (dev)
 uv run vnalpha backtest                 # chiến lược dev, sensitivity chi phí/thanh khoản
@@ -51,9 +52,10 @@ VNALPHA_UNLOCK_TEST=1 uv run vnalpha final   # CHỈ Task 6.1, sau khi người 
 
 | Nguồn | Dùng cho | Ghi chú |
 |---|---|---|
-| SSI iBoard `iboard-api.ssi.com.vn/statistics/charts/history` | Giá ngày chính, VNINDEX, VN30 | Không key; nghìn VND; có mã đã hủy niêm yết; dữ liệu tới phiên hiện tại |
+| VCI `.../api/chart/OHLCChart/gap-chart` (POST) | Giá ngày chính (đã điều chỉnh, volume gốc) | VND; ≤ ~5000 bar/call; mã không có thì lấy nguyên chuỗi từ SSI chart (cột `source` trong manifest) |
+| SSI iBoard `iboard-api.ssi.com.vn/statistics/charts/history` | VNINDEX, VN30; dự phòng cho mã VCI không có; cross-check | Không key; nghìn VND; KHÔNG điều chỉnh đủ sự kiện doanh nghiệp (STB, ACC, SJS) |
+| SSI `iboard-api.ssi.com.vn/statistics/company/ssmi/stock-info` | Hệ số điều chỉnh F (`closeRaw`), sàn giao dịch qua `ceilingPrice/refPrice` | ≤ 40 dòng/trang, mới nhất trước; lưu `data/raw/ssi_info/` |
 | VCI `trading.vietcap.com.vn/api/price/symbols/getAll` | Danh sách mã (HSX 412, DELISTED 242 mã STOCK), ngành `icbCode2` | Cần header Referer/Origin; response nén gzip |
-| VCI `.../api/chart/OHLCChart/gap-chart` (POST) | Cross-check | VND; ≤ ~5000 bar/call |
 | Yahoo `query1.finance.yahoo.com/v8/finance/chart/{SYM}.VN` | Cross-check | Không có mã đã hủy, không có VNINDEX |
 
-Endpoint không có tài liệu, có thể chết. SSI chết → chuyển VCI làm nguồn chính (ghi `docs/decisions.md`). Cả hai chết → dừng, hỏi người dùng (phương án crypto Binance ở spec §4).
+Endpoint không có tài liệu, có thể chết. VCI chết → dừng và hỏi người dùng (SSI chart không điều chỉnh đủ). Cả hai chết → dừng, hỏi người dùng (phương án crypto Binance ở spec §4).

@@ -64,9 +64,9 @@ Người dùng chọn: **A + regime**, **3 ngày**, ML **ridge + LightGBM + SHAP
 
 ### 5.1 Dữ liệu
 - Danh sách mã: VCI `getAll`, lấy `type=STOCK` với `board ∈ {HSX, DELISTED}`; ngành = `icbCode2`. Mã DELISTED không rõ sàn cũ → vẫn tải; universe thanh khoản sẽ tự lọc.
-- Giá: SSI 1D từ 2010-01-01 tới hôm nay, nhân 1000 ra VND. Lưu `data/raw/ssi/{SYM}.parquet`, tải tăng dần (incremental), throttle ≥ 0,3 s/call, retry backoff.
+- Giá: VCI gap-chart (đã điều chỉnh, volume gốc; quyết định 2026-12-16, xem `docs/decisions.md`), SSI chart cho VNINDEX/VN30 và mã VCI không có. Lưu `data/raw/prices/{SYM}.parquet`, tải lại toàn bộ mỗi lần, throttle ≥ 0,3 s/call, retry backoff.
 - Lịch giao dịch = ngày có bar VNINDEX.
-- Panel dạng wide (date × symbol): `open, high, low, close, volume, value (=close×volume, VND), band, tradable (volume>0)`. Ngày không có bar: `close/open/high/low` = NaN, `volume = value = 0`, `tradable = False`; factor dùng `close_ff` (close forward-fill) để một ngày ngừng giao dịch không làm NaN cả cửa sổ 252 phiên. Lưu `data/processed/*.parquet`.
+- Panel dạng wide (date × symbol): `open, high, low, close, volume, value (=close×F×volume theo giá gốc, VND; F từ SSI stock-info), band, tradable (close có và volume>0)`. Ngày không có bar: `close/open/high/low` = NaN, `volume = value = 0`, `tradable = False`; factor dùng `close_ff` (close forward-fill) để một ngày ngừng giao dịch không làm NaN cả cửa sổ 252 phiên. Lưu `data/processed/*.parquet`.
 - `band`: suy ra theo (mã, năm) = mức nhỏ nhất trong {0,05; 0,07; 0,10; 0,15} ≥ max|return| của năm đó − 0,005. *Shortcut*: dùng dữ liệu cả năm để suy ra một quy định vốn công khai với nhà đầu tư; chỉ dùng cho khả năng khớp lệnh, không dùng làm tín hiệu.
 - Báo cáo chất lượng (`reports/data_quality.md`): lệch return SSI vs VCI vs Yahoo trên 20 mã, ngày thiếu, return vượt band, giá đứng.
 

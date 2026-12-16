@@ -99,7 +99,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
 - Định nghĩa: đúng bảng spec §5.4. Ghi chú:
   - `ivol_1m`: residual của hồi quy rolling 21 phiên return mã trên return VNINDEX; được phép viết bằng công thức đóng (cov/var rolling) thay cho vòng lặp OLS.
   - `amihud_3m`: ngày `value == 0` bỏ khỏi trung bình; `ts_mean(..., 63, min_periods=40)`.
-  - `abn_vol_1m`: mẫu số là mean volume phiên t−251..t−21 = `delay(ts_mean(volume, 231), 21)` (đúng spec).
+  - `abn_vol_1m`: mẫu số là mean volume phiên t−251..t−21 = `delay(ts_mean(volume, 231), 21)` (đúng spec). Lưu ý: `volume` là volume GỐC còn `close` đã điều chỉnh; dùng volume điều chỉnh = `p.value / p.close` cho mọi tỷ lệ volume theo thời gian.
 
 - [ ] **Step 1:** Viết test:
   ```python

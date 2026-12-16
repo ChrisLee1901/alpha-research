@@ -6,7 +6,7 @@
 
 **Goal:** Nghiên cứu khai báo trước (pre-registered) 8 anomaly cổ phiếu HOSE 2012 → phiên mới nhất, với backtester theo luật Việt Nam, chống overfit (walk-forward, test set mở một lần, DSR, BH) và lớp ML mỏng, ra một repo công khai dùng cho CV Quant Researcher.
 
-**Architecture:** Package Python `vnalpha` (src layout). Dữ liệu tải từ SSI iBoard về parquet, panel dạng wide (date × symbol), universe point-in-time dựng bằng SQL DuckDB. Factor là hàm thuần `Panel -> DataFrame`. Đánh giá, backtest và ML đọc panel + config `configs/prereg.toml`, ghi kết quả JSON/CSV vào `results/`, rồi `report` sinh bảng và hình cho write-up.
+**Architecture:** Package Python `vnalpha` (src layout). Dữ liệu giá tải từ VCI gap-chart (đã điều chỉnh) về parquet, SSI stock-info cho hệ số điều chỉnh F và sàn giao dịch, panel dạng wide (date × symbol), universe point-in-time dựng bằng SQL DuckDB. Factor là hàm thuần `Panel -> DataFrame`. Đánh giá, backtest và ML đọc panel + config `configs/prereg.toml`, ghi kết quả JSON/CSV vào `results/`, rồi `report` sinh bảng và hình cho write-up.
 
 **Tech Stack:** Python 3.12, uv, `pandas>=3`, `numpy>=2`, `pyarrow`, `duckdb>=2`, `requests`, `scipy`, `statsmodels`, `scikit-learn`, `lightgbm>=4.7`, `shap`, `matplotlib`; dev: `pytest`, `hypothesis`, `ruff`. Config bằng `tomllib` (stdlib). CLI bằng `argparse`.
 
@@ -16,7 +16,7 @@
 
 - **Quy ước thời gian:** tín hiệu dùng dữ liệu tới close ngày t; khớp tại close t+1; nhãn `fwd_h(t) = close[t+1+h]/close[t+1] − 1`. Mọi factor phải qua `assert_no_lookahead`.
 - **Purge nhãn:** nhãn luôn tính trên panel đã cắt ở cuối split (`p.slice(None, split_end)`), nên nhãn vắt qua `train_end`/`valid_end` là NaN. Không bao giờ tính nhãn trên panel đầy đủ rồi mới cắt hàng.
-- **Giá:** SSI trả nghìn VND → nhân 1000 khi parse. `value = close × volume` (VND). Ngày không có bar: `close` NaN, `volume = value = 0`, `tradable = False`; factor dùng `Panel.close_ff` (forward-fill).
+- **Giá:** nguồn chính VCI gap-chart (VND, `close` điều chỉnh ngược theo sự kiện doanh nghiệp, `volume` là volume GỐC); SSI chart chỉ cho VNINDEX/VN30 và mã VCI không có (SSI trả nghìn VND → nhân 1000). `value` = giá trị khớp theo giá gốc = `close × F × volume`, F = closeRaw/close điều chỉnh từ mẫu SSI stock-info, giữ bậc thang từ mẫu gần nhất trước t (gần đúng trong năm, không chính xác cho trần ADV 10%). Volume điều chỉnh cho tỷ lệ volume theo thời gian = `value/close`, không dùng `volume`. Ngày không có bar hoặc `volume = 0`: `close` NaN/`volume = value = 0`, `tradable = False` (`tradable = close.notna() & volume > 0`); bar trước phiên HOSE đầu tiên của mã bị che; factor dùng `Panel.close_ff` (forward-fill).
 - **Split:** `train_end = 2019-12-31`, `valid_end = 2022-12-31`, `test_start = 2023-01-01`. Mọi hàm đánh giá/backtest/ML nhận `split: Literal["train","valid","dev","test"]` (`dev` = train+valid), mặc định `"dev"`. `"test"` gọi `assert_test_unlocked()` (cần env `VNALPHA_UNLOCK_TEST=1`).
 - **Universe:** top 150 theo median `value` 60 phiên, ≥ 252 phiên lịch sử, median value ≥ 2e9 VND (biến thể 10e9 và 20e9); cập nhật ngày giao dịch đầu tháng bằng dữ liệu tới phiên trước. Tiền xử lý cross-sectional chỉ trên mã trong universe.
 - **Rebalance:** phiên cuối mỗi tuần ISO (W-FRI theo lịch giao dịch thật).
@@ -32,7 +32,7 @@
 ## Review Focus
 
 1. **Tải dữ liệu bị đứt giữa chừng** (SSI trả 429, timeout, JSON rỗng ở mã thứ N): lần chạy lại chỉ tải mã còn thiếu, `manifest.csv` ghi lỗi, không có mã nào bị cắt ngắn âm thầm. Test ở 1.2 (`test_download_resumes_after_failure`).
-2. **Refresh tới phiên mới nhất** (chạy `download` lại vào ngày khác): chỉ nối bar mới, không trùng ngày, panel cũ giữ nguyên các giá trị lịch sử. Test ở 1.2 (`test_incremental_download_no_duplicates`).
+2. **Refresh tới phiên mới nhất** (chạy `download` lại vào ngày khác): tải lại TOÀN BỘ lịch sử điều chỉnh của từng mã rồi ghi đè (lịch sử điều chỉnh bị viết lại khi có sự kiện mới, nên không nối bar); không trùng ngày; return quá khứ không đổi nhưng `close` tuyệt đối và `value` có thể đổi. Test ở 1.2 (`test_vci_refetch_overwrites_not_appends`).
 3. **Mã ngừng giao dịch / mới niêm yết** (volume 0 nhiều ngày, lịch sử < 252 phiên): factor là NaN chứ không phải 0, mã không vào universe. Test ở 1.3 và 2.2 (`test_factor_nan_on_short_history`).
 4. **Cả top quintile bị khóa trần / không giao dịch được** ở ngày rebalance: giữ tiền mặt, NAV nhất quán, không crash. Test ở 4.2 (`test_all_targets_locked_keeps_cash`).
 5. **Rò test set qua giá trị mặc định** (gọi hàm đánh giá không truyền split): mặc định là `dev`, không bao giờ chạm ngày ≥ 2023-01-01. Test ở 3.2 (`test_default_split_excludes_test`).
@@ -55,7 +55,7 @@ quant-alpha-research/
 │   ├── backtest/{engine,strategy,metrics}.py
 │   └── ml/{dataset,walkforward,models,explain}.py
 ├── tests/ (conftest.py + test_<module>.py; fixtures/ có JSON mẫu nhỏ tự viết tay)
-├── data/            # gitignore: raw/ssi/*.parquet, raw/manifest.csv, processed/*.parquet
+├── data/            # gitignore: raw/prices/*.parquet, raw/ssi_info/*.parquet, raw/hose_segments.parquet, raw/manifest.csv, processed/*.parquet
 ├── results/         # commit: trials.csv, *.json nhỏ
 ├── reports/         # commit: research_report.md, tom-tat-vi.md, data_quality.md, factor_tearsheet.md, figures/
 └── docs/            # superpowers/, research/, decisions.md, cv-bullets.md
@@ -83,7 +83,7 @@ quant-alpha-research/
 uv sync
 uv run pytest -q -m "not network"
 uv run ruff check . && uv run ruff format --check .
-uv run vnalpha download            # SSI → data/raw, tăng dần tới phiên mới nhất
+uv run vnalpha download            # VCI (giá điều chỉnh, tải lại toàn bộ) + SSI stock-info (F, sàn) → data/raw
 uv run vnalpha build               # panel + universe + data_quality.md
 uv run vnalpha evaluate            # IC/quantile/turnover trên split dev, ghi trial log
 uv run vnalpha backtest            # chiến lược từ factor keep, gross/net, sensitivity
