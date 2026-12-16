@@ -36,7 +36,8 @@ def log_trial(kind, name, split, metrics: dict, notes: str = "", path=Path("resu
             }
         ]
     )
-    df = pd.concat([pd.read_csv(path), row], ignore_index=True) if path.exists() else row
+    old = pd.read_csv(path, dtype={"git_sha": str}) if path.exists() else None
+    df = row if old is None else pd.concat([old, row], ignore_index=True)
     cols = HEAD + [c for c in df.columns if c not in HEAD + ["notes"]] + ["notes"]
     path.parent.mkdir(parents=True, exist_ok=True)
     df[cols].to_csv(path, index=False)

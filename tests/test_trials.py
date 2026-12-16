@@ -15,6 +15,16 @@ def test_log_trial_appends_and_counts(tmp_path):
     assert n_trials(path=f) == 2 and n_trials("model", path=f) == 0
 
 
+def test_git_sha_keeps_leading_zero(tmp_path, monkeypatch):
+    from vnalpha.research import trials
+
+    monkeypatch.setattr(trials, "_sha", lambda: "0123456")
+    f = tmp_path / "trials.csv"
+    log_trial("factor", "a", "dev", {}, path=f)
+    log_trial("factor", "b", "dev", {}, path=f)
+    assert (pd.read_csv(f, dtype={"git_sha": str}).git_sha == "0123456").all()
+
+
 def test_trial_sharpes_latest_per_name(tmp_path):
     f = tmp_path / "trials.csv"
     log_trial("strategy", "a", "dev", {"sr_daily": 0.1}, path=f)

@@ -84,11 +84,39 @@ def build() -> None:
     )
 
 
+def evaluate() -> None:
+    import json
+
+    from vnalpha.config import load_config
+    from vnalpha.data.panel import load_panel
+    from vnalpha.data.universe import load_universe
+    from vnalpha.research.evaluate import evaluate_factors, keep_kill, write_reports
+
+    cfg = load_config()
+    p = load_panel(PROCESSED)
+    fetched = pd.read_csv(RAW / "manifest.csv").fetched_at.max()
+    res = evaluate_factors(p, load_universe(2e9, PROCESSED), cfg, notes=f"fetched_at={fetched}")
+    kk = keep_kill(res, cfg)
+    out = Path("results")
+    out.mkdir(exist_ok=True)
+    meta = {
+        "split": "dev",
+        "universe": "2b",
+        "data_end": str(p.index[-1].date()),
+        "fetched_at": fetched,
+    }
+    payload = {"meta": meta, "trials": res["trials"], "keep_kill": kk.to_dict(orient="records")}
+    (out / "factor_eval_dev.json").write_text(json.dumps(payload, indent=1), encoding="utf-8")
+    write_reports(res, kk, cfg)
+    with pd.option_context("display.width", 250, "display.max_colwidth", 120):
+        print(kk.to_string(index=False, float_format="%.2f"))
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="vnalpha")
     p.add_argument("command", choices=COMMANDS)
     args = p.parse_args(argv)
-    fn = {"download": download, "build": build}.get(args.command)
+    fn = {"download": download, "build": build, "evaluate": evaluate}.get(args.command)
     if fn is None:
         print(f"{args.command}: not implemented", file=sys.stderr)
         sys.exit(2)
