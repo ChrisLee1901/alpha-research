@@ -60,7 +60,7 @@ Như Phase 0 (đổi tên file phase trong prompt). Nếu endpoint SSI trả l�
   def test_ssi_live_has_recent_bar(): # FPT có bar trong 7 ngày lịch gần nhất
   ```
   Chạy → FAIL. Implement. Chạy `uv run pytest tests/test_sources.py -q` → PASS; `uv run pytest -m network tests/test_sources.py -q` → PASS.
-- [ ] **Step 3:** Commit `feat(data): SSI/VCI/Yahoo clients`.
+- [x] **Step 3:** Commit `feat(data): SSI/VCI/Yahoo clients`.
 
 ### Task 1.2: Tải tăng dần + panel + band
 
@@ -79,7 +79,7 @@ Như Phase 0 (đổi tên file phase trong prompt). Nếu endpoint SSI trả l�
   - `infer_band(close: pd.DataFrame) -> pd.DataFrame` theo spec §5.1 (mức nhỏ nhất trong `(0.05, 0.07, 0.10, 0.15)` ≥ max|ret| của (mã, năm) − 0,005; không có mức nào đủ → 0.15).
   - `symbols_meta` lưu `data/processed/symbols.parquet` (`symbol, board, icb2`).
 
-- [ ] **Step 1:** Viết test (fetch giả, không mạng):
+- [x] **Step 1:** Viết test (fetch giả, không mạng):
   ```python
   def test_download_resumes_after_failure(tmp_path):
       # fake fetch raise ở mã thứ 3 lần chạy 1 → manifest status "error" cho mã đó, các mã khác "ok";
@@ -96,10 +96,10 @@ Như Phase 0 (đổi tên file phase trong prompt). Nếu endpoint SSI trả l�
       # năm 2012 max|ret|=0.049 → 0.05; năm 2014 max|ret|=0.069 → 0.07; một ret 0.5 (lỗi dữ liệu) → 0.15
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** CLI `download`: `vci_symbols()` → lọc `type=="STOCK" & board in {"HSX","DELISTED"}` → `download_all(symbols + ["VNINDEX","VN30"])`. In tóm tắt: số mã ok/lỗi/rỗng, ngày cuối của VNINDEX.
-- [ ] **Step 3:** Chạy thật `uv run vnalpha download` (chạy nền nếu lâu). Kỳ vọng: ≥ 600 mã `ok` hoặc `empty`, ngày cuối VNINDEX = phiên gần nhất. Nếu > 5% mã `error`: chạy lại một lần; vẫn lỗi thì dừng và báo người dùng.
-- [ ] **Step 4:** CLI `build` (phần panel): `build_panel(...)`, in shape và khoảng ngày.
-- [ ] **Step 5:** Commit `feat(data): incremental download + panel + band inference`.
+- [x] **Step 2:** CLI `download`: `vci_symbols()` → lọc `type=="STOCK" & board in {"HSX","DELISTED"}` → `download_all(symbols + ["VNINDEX","VN30"])`. In tóm tắt: số mã ok/lỗi/rỗng, ngày cuối của VNINDEX.
+- [x] **Step 3:** Chạy thật `uv run vnalpha download` (chạy nền nếu lâu). Kỳ vọng: ≥ 600 mã `ok` hoặc `empty`, ngày cuối VNINDEX = phiên gần nhất. Nếu > 5% mã `error`: chạy lại một lần; vẫn lỗi thì dừng và báo người dùng.
+- [x] **Step 4:** CLI `build` (phần panel): `build_panel(...)`, in shape và khoảng ngày.
+- [x] **Step 5:** Commit `feat(data): incremental download + panel + band inference`.
 
 ### Task 1.3: Universe SQL + báo cáo chất lượng dữ liệu
 
