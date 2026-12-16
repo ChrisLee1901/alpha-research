@@ -12,7 +12,7 @@ from vnalpha.synthetic import make_synthetic_panel
 
 @pytest.fixture(scope="module")
 def run(cfg, tmp_path_factory):
-    p, sig = make_synthetic_panel(n_days=2500, n_symbols=100, ic=0.05, seed=0, start="2013-01-01")
+    p, sig = make_synthetic_panel(n_days=3200, n_symbols=100, ic=0.05, seed=0, start="2013-01-01")
     noise = pd.DataFrame(
         np.random.default_rng(1).standard_normal(sig.shape), index=sig.index, columns=sig.columns
     )
@@ -26,6 +26,7 @@ def run(cfg, tmp_path_factory):
     uni = pd.DataFrame(True, index=p.index, columns=p.close.columns)
     path = tmp_path_factory.mktemp("t") / "trials.csv"
     res = evaluate_factors(p, uni, c, factors={"sig": sig, "noise": noise}, trials_path=path)
+    assert p.close.index.max() >= c.test_start  # panel must cross the locked boundary
     return res, c, path
 
 

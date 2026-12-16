@@ -91,7 +91,7 @@ def evaluate_factors(
             log_trial("factor", f"{trial}:raw", s, r, notes, trials_path)
             t = res["trials"].setdefault(trial, {"factor": name, "direction": d, "raw": {}})
             t[s], t["raw"][s] = st, r
-            res["ic"][trial] = pd.concat([res["ic"].get(trial, pd.Series()), ic])
+            res["ic"][trial] = pd.concat([res["ic"][trial], ic]) if trial in res["ic"] else ic
     return res
 
 

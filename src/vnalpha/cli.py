@@ -2,6 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 COMMANDS = ("download", "build", "evaluate", "backtest", "ml", "regime", "report", "final")
@@ -20,6 +21,15 @@ def download() -> None:
     print(m.status.value_counts().to_dict())
     print("VNINDEX last:", m.set_index("symbol").loc["VNINDEX", "last"])
     fetch_pages(s)
+
+
+def _nan_to_none(o):
+    """Strict JSON: NaN/inf -> null."""
+    if isinstance(o, dict):
+        return {k: _nan_to_none(v) for k, v in o.items()}
+    if isinstance(o, list):
+        return [_nan_to_none(v) for v in o]
+    return None if isinstance(o, float) and not np.isfinite(o) else o
 
 
 def fetch_pages(meta: pd.DataFrame, cap: int = 10_000) -> None:
@@ -106,7 +116,9 @@ def evaluate() -> None:
         "fetched_at": fetched,
     }
     payload = {"meta": meta, "trials": res["trials"], "keep_kill": kk.to_dict(orient="records")}
-    (out / "factor_eval_dev.json").write_text(json.dumps(payload, indent=1), encoding="utf-8")
+    (out / "factor_eval_dev.json").write_text(
+        json.dumps(_nan_to_none(payload), indent=1, allow_nan=False), encoding="utf-8"
+    )
     write_reports(res, kk, cfg)
     with pd.option_context("display.width", 250, "display.max_colwidth", 120):
         print(kk.to_string(index=False, float_format="%.2f"))
