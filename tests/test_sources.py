@@ -87,3 +87,10 @@ def test_ssi_live_has_recent_bar():
     end = pd.Timestamp.today().normalize()
     df = ssi_daily("FPT", str((end - pd.Timedelta(days=7)).date()), str(end.date()))
     assert not df.empty and df.index.max() >= end - pd.Timedelta(days=7)
+
+
+def test_parse_vci_empty_payloads_give_empty_frames():
+    c = parse_vci_chart([])
+    assert c.empty and list(c.columns) == ["open", "high", "low", "close", "volume"]
+    s = parse_vci_symbols([])
+    assert s.empty and list(s.columns) == ["symbol", "board", "type", "icb2"]

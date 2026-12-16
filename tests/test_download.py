@@ -2,17 +2,20 @@ import pandas as pd
 
 from vnalpha.data.download import download_all
 
+COLS = ["open", "high", "low", "close", "volume"]
 
-def make_fetch(fail=(), calls=None):
-    def fetch(symbol, start, end):
+
+def make_fetch(fail=(), calls=None, mult=1.0, n=4):
+    """vci-style fetch(symbol): full history ending 2026-12-10 (n bars)."""
+
+    def fetch(symbol, *a):
         if calls is not None:
-            calls.append((symbol, start, end))
+            calls.append(symbol)
         if symbol in fail:
             raise RuntimeError("boom")
-        idx = pd.bdate_range(start, end).rename("date")
+        idx = pd.bdate_range(end="2026-12-10", periods=n).rename("date")
         df = pd.DataFrame(
-            {c: 1000.0 + idx.day_of_year.values for c in ["open", "high", "low", "close"]},
-            index=idx,
+            {c: (1000.0 + idx.day_of_year.values) * mult for c in COLS[:4]}, index=idx
         )
         df["volume"] = 100.0
         return df
@@ -20,53 +23,75 @@ def make_fetch(fail=(), calls=None):
     return fetch
 
 
+def ssi_fetch(symbol, start, end):
+    return make_fetch(mult=7.0)(symbol)
+
+
+def run(syms, tmp, vci=None, ssi=ssi_fetch, **kw):
+    return download_all(syms, tmp, vci=vci or make_fetch(), ssi=ssi, **kw)
+
+
 def test_download_resumes_after_failure(tmp_path):
     syms = ["A", "B", "C", "D"]
-    m1 = download_all(
-        syms, tmp_path, start="2026-12-07", end="2026-12-10", fetch=make_fetch(fail={"C"})
-    )
+    m1 = run(syms, tmp_path, vci=make_fetch(fail={"C"}), ssi=_boom)
     st = dict(zip(m1.symbol, m1.status, strict=True))
     assert st == {"A": "ok", "B": "ok", "C": "error", "D": "ok"}
     calls = []
-    m2 = download_all(
-        syms, tmp_path, start="2026-12-07", end="2026-12-10", fetch=make_fetch(calls=calls)
-    )
+    m2 = run(syms, tmp_path, vci=make_fetch(calls=calls))
     assert set(m2.status) == {"ok"}
-    assert [c[0] for c in calls] == ["C"]
+    assert calls == ["C"]  # symbols already ok today are not refetched
     assert (tmp_path / "manifest.csv").exists()
 
 
-def test_incremental_download_no_duplicates(tmp_path):
-    download_all(["A"], tmp_path, start="2026-12-07", end="2026-12-10", fetch=make_fetch())
-    first = pd.read_parquet(tmp_path / "ssi" / "A.parquet")
-    changed = lambda s, a, b: make_fetch()(s, a, b) * 2
-    download_all(["A"], tmp_path, start="2026-12-07", end="2026-12-16", fetch=changed)
-    df = pd.read_parquet(tmp_path / "ssi" / "A.parquet")
-    assert df.index.is_unique and df.index.max() == pd.Timestamp("2026-12-16")
-    pd.testing.assert_frame_equal(df.loc[first.index], first)
+def _boom(*a):
+    raise RuntimeError("boom")
+
+
+def test_vci_refetch_overwrites_not_appends(tmp_path):
+    run(["A"], tmp_path)
+    first = pd.read_parquet(tmp_path / "prices" / "A.parquet")
+    run(["A"], tmp_path, vci=make_fetch(mult=2.0, n=6), resume=False)  # history was re-adjusted
+    df = pd.read_parquet(tmp_path / "prices" / "A.parquet")
+    assert df.index.is_unique and len(df) == 6
+    assert df.close.loc[first.index[-1]] == 2 * first.close.iloc[-1]
+
+
+def test_fallback_to_ssi_marks_source(tmp_path):
+    def vci(s):
+        if s == "B":
+            raise IndexError("empty payload")
+        return make_fetch()(s)
+
+    m = run(["A", "B"], tmp_path, vci=vci)
+    assert dict(zip(m.symbol, m.source, strict=True)) == {"A": "vci", "B": "ssi"}
+    b = pd.read_parquet(tmp_path / "prices" / "B.parquet")
+    a = pd.read_parquet(tmp_path / "prices" / "A.parquet")
+    assert b.close.iloc[0] == 7 * a.close.iloc[0]  # whole file from one source, no splice
+
+
+def test_index_symbols_use_ssi(tmp_path):
+    calls = []
+    m = run(["VNINDEX"], tmp_path, vci=make_fetch(calls=calls))
+    assert calls == [] and m.source.tolist() == ["ssi"]
 
 
 def test_empty_symbol_status(tmp_path):
-    empty = lambda s, a, b: pd.DataFrame(
-        columns=["open", "high", "low", "close", "volume"], index=pd.DatetimeIndex([], name="date")
-    )
-    m = download_all(["Z"], tmp_path, end="2026-12-10", fetch=empty)
+    empty = lambda *a: pd.DataFrame(columns=COLS, index=pd.DatetimeIndex([], name="date"))
+    m = run(["Z"], tmp_path, vci=empty, ssi=empty)
     assert m.status.tolist() == ["empty"]
 
 
 def test_error_keeps_existing_file(tmp_path):
-    download_all(["A"], tmp_path, start="2026-12-07", end="2026-12-10", fetch=make_fetch())
-    m = download_all(
-        ["A"], tmp_path, start="2026-12-07", end="2026-12-16", fetch=make_fetch(fail={"A"})
-    )
+    run(["A"], tmp_path)
+    m = run(["A"], tmp_path, vci=make_fetch(fail={"A"}), ssi=_boom, resume=False)
     assert m.status.tolist() == ["error"]
     assert m["rows"].iloc[0] == 4
     assert str(m["last"].iloc[0]) == "2026-12-10"
 
 
 def _dup_fetch(conflict):
-    def dup(s, a, b):
-        df = make_fetch()(s, a, b)
+    def dup(s, *a):
+        df = make_fetch()(s)
         extra = df.iloc[:1] * (2 if conflict else 1)
         return pd.concat([df, extra])
 
@@ -74,14 +99,14 @@ def _dup_fetch(conflict):
 
 
 def test_duplicate_exact_copy_recorded_no_conflict(tmp_path):
-    m = download_all(["A"], tmp_path, start="2026-12-07", end="2026-12-10", fetch=_dup_fetch(False))
-    assert pd.read_parquet(tmp_path / "ssi" / "A.parquet").index.is_unique
+    m = run(["A"], tmp_path, vci=_dup_fetch(False))
+    assert pd.read_parquet(tmp_path / "prices" / "A.parquet").index.is_unique
     assert m["dups"].iloc[0] == 1 and not m["dup_conflict"].iloc[0]
 
 
 def test_duplicate_conflict_recorded_and_first_kept(tmp_path):
-    ref = make_fetch()("A", "2026-12-07", "2026-12-10")
-    m = download_all(["A"], tmp_path, start="2026-12-07", end="2026-12-10", fetch=_dup_fetch(True))
-    df = pd.read_parquet(tmp_path / "ssi" / "A.parquet")
+    ref = make_fetch()("A")
+    m = run(["A"], tmp_path, vci=_dup_fetch(True))
+    df = pd.read_parquet(tmp_path / "prices" / "A.parquet")
     assert df.index.is_unique and m["dups"].iloc[0] == 1 and bool(m["dup_conflict"].iloc[0])
     pd.testing.assert_frame_equal(df, ref, check_freq=False)  # first row kept

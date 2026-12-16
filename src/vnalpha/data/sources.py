@@ -57,8 +57,8 @@ def ssi_daily(symbol, start, end, session=None) -> pd.DataFrame:
 
 
 def parse_vci_symbols(payload: list) -> pd.DataFrame:
-    df = pd.DataFrame(payload)
-    return df.rename(columns={"icbCode2": "icb2"})[["symbol", "board", "type", "icb2"]]
+    df = pd.DataFrame(payload, columns=["symbol", "board", "type", "icbCode2"])
+    return df.rename(columns={"icbCode2": "icb2"})
 
 
 def vci_symbols() -> pd.DataFrame:
@@ -67,6 +67,8 @@ def vci_symbols() -> pd.DataFrame:
 
 
 def parse_vci_chart(payload: list) -> pd.DataFrame:
+    if not payload:
+        return pd.DataFrame(columns=OHLCV, index=pd.DatetimeIndex([], name="date"), dtype="float64")
     d = payload[0]
     df = pd.DataFrame(
         {"open": d["o"], "high": d["h"], "low": d["l"], "close": d["c"], "volume": d["v"]},
@@ -94,4 +96,5 @@ def parse_yahoo(payload: dict) -> pd.DataFrame:
 
 def yahoo_daily(symbol) -> pd.DataFrame:
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}.VN"
-    return parse_yahoo(get_json("GET", url, params={"range": "max", "interval": "1d"}))
+    params = {"range": "20y", "interval": "1d"}  # range=max silently returns monthly bars
+    return parse_yahoo(get_json("GET", url, params=params))
