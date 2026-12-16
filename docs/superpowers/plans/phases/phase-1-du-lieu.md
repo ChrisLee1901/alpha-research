@@ -39,8 +39,8 @@ Như Phase 0 (đổi tên file phase trong prompt). Nếu endpoint SSI trả l�
   - `yahoo_daily(symbol: str) -> pd.DataFrame` (gọi `{symbol}.VN`, `range=max`, cột `close, adjclose`); `parse_yahoo(payload: dict) -> pd.DataFrame`.
   - `get_json(method, url, **kw)`: throttle 0,3 s, retry 3 lần (1/2/4 s), timeout 30 s, header theo `00-shared.md`.
 
-- [ ] **Step 1:** Probe thật một lần để lấy shape chính xác (in ra 300 ký tự đầu mỗi response), rồi viết tay 4 fixture **nhỏ** (3–5 bar) đúng shape: SSI `{"code":"SUCCESS","data":{"t":[...],"o":[...],"h":[...],"l":[...],"c":[...],"v":[...]}}`; VCI getAll là list object có `symbol, board, type, icbCode2`; VCI gap-chart là list 1 phần tử có `o,h,l,c,v,t` (t là chuỗi epoch giây); Yahoo `chart.result[0]` có `timestamp`, `indicators.quote[0].close`, `indicators.adjclose[0].adjclose`. Không lưu response thật vào repo.
-- [ ] **Step 2:** Viết test:
+- [x] **Step 1:** Probe thật một lần để lấy shape chính xác (in ra 300 ký tự đầu mỗi response), rồi viết tay 4 fixture **nhỏ** (3–5 bar) đúng shape: SSI `{"code":"SUCCESS","data":{"t":[...],"o":[...],"h":[...],"l":[...],"c":[...],"v":[...]}}`; VCI getAll là list object có `symbol, board, type, icbCode2`; VCI gap-chart là list 1 phần tử có `o,h,l,c,v,t` (t là chuỗi epoch giây); Yahoo `chart.result[0]` có `timestamp`, `indicators.quote[0].close`, `indicators.adjclose[0].adjclose`. Không lưu response thật vào repo.
+- [x] **Step 2:** Viết test:
   ```python
   def test_parse_ssi_scales_to_vnd():
       df = parse_ssi(load("ssi_fpt.json"))
