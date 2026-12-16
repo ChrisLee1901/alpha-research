@@ -101,7 +101,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `amihud_3m`: ngày `value == 0` bỏ khỏi trung bình; `ts_mean(..., 63, min_periods=40)`.
   - `abn_vol_1m`: mẫu số là mean volume phiên t−251..t−21 = `delay(ts_mean(volume, 231), 21)` (đúng spec). Lưu ý: `volume` là volume GỐC còn `close` đã điều chỉnh; dùng volume điều chỉnh = `p.value / p.close` cho mọi tỷ lệ volume theo thời gian.
 
-- [ ] **Step 1:** Viết test:
+- [x] **Step 1:** Viết test:
   ```python
   @pytest.mark.parametrize("name", list(FACTORS))
   def test_factor_no_lookahead(name, synthetic_panel, cut_dates):
@@ -120,5 +120,5 @@ Như Phase 0 (đổi tên file phase trong prompt).
   def test_registry_matches_prereg():   # set(FACTORS) == set(load_config().factors)
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Smoke trên dữ liệu thật (nếu Phase 1 xong): script tạm trong REPL, không commit — tính 8 factor đã tiền xử lý, in % NaN trong universe và ma trận tương quan rank trung bình giữa factor. Ghi một đoạn kết quả vào `docs/decisions.md` (ví dụ: `max_1m` và `ivol_1m` tương quan cao → ghi nhận, không đổi pre-registration).
-- [ ] **Step 3:** Commit `feat(factors): 8 pre-registered factors`.
+- [x] **Step 2:** Smoke trên dữ liệu thật (nếu Phase 1 xong): script tạm trong REPL, không commit — tính 8 factor đã tiền xử lý, in % NaN trong universe và ma trận tương quan rank trung bình giữa factor. Ghi một đoạn kết quả vào `docs/decisions.md` (ví dụ: `max_1m` và `ivol_1m` tương quan cao → ghi nhận, không đổi pre-registration).
+- [x] **Step 3:** Commit `feat(factors): 8 pre-registered factors`.
