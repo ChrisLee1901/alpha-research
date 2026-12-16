@@ -36,7 +36,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `preprocess.py`: `cs_winsorize(x, q=0.01)`, `cs_zscore(x)`, `neutralize(x, size: DataFrame | None, sector: Series) -> DataFrame` (mỗi ngày: OLS `x ~ size + dummy(sector)` trên mã có đủ dữ liệu, trả residual; ngày có < 20 mã hợp lệ → NaN cả hàng), `preprocess(x, size, sector, mode: Literal["size_sector","sector"]) -> DataFrame` = winsorize → zscore → neutralize.
   - `checks.py`: `assert_no_lookahead(fn: Callable[[Panel], DataFrame], panel: Panel, cut_dates: Sequence[pd.Timestamp], atol=1e-10) -> None` — với mỗi `d`: `fn(panel.slice(None, d))` phải bằng `fn(panel).loc[:d]` (NaN coi như bằng nhau); sai thì raise `AssertionError` nêu tên factor, ngày và số ô lệch.
 
-- [ ] **Step 1:** Viết test:
+- [x] **Step 1:** Viết test:
   ```python
   def test_ts_ops_min_periods():          # ts_mean(x, 3) có 2 hàng đầu NaN; giá trị hàng 3 = mean 3 hàng đầu; ts_mean(x, 3, min_periods=2) có hàng 2 khác NaN
   def test_cs_rank_bounds_and_nan():      # mỗi hàng trong [0,1], NaN giữ NaN
@@ -51,7 +51,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
           assert_no_lookahead(lambda p: p.close.shift(-1), synthetic_panel, cut_dates)
   ```
   (Nếu 2.2 chưa xong, dùng panel nhỏ dựng tay trong test; đổi sang fixture `synthetic_panel` sau.) Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Commit `feat(factors): ops, preprocessing, lookahead checker`.
+- [x] **Step 2:** Commit `feat(factors): ops, preprocessing, lookahead checker`.
 
 ### Task 2.2: Panel synthetic có tín hiệu cài sẵn
 
