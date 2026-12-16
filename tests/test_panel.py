@@ -13,11 +13,11 @@ def _bars(dates, close, vol=100.0):
 
 def test_build_panel_aligns_to_index_calendar(tmp_path):
     raw = tmp_path / "raw"
-    (raw / "ssi").mkdir(parents=True)
+    (raw / "prices").mkdir(parents=True)
     days = pd.bdate_range("2026-12-07", periods=4)
-    _bars(days, [1000.0, 1010.0, 1020.0, 1030.0]).to_parquet(raw / "ssi" / "VNINDEX.parquet")
-    _bars(days, [10.0, 11.0, 12.0, 13.0]).to_parquet(raw / "ssi" / "A.parquet")
-    _bars(days.delete(2), [20.0, 21.0, 23.0]).to_parquet(raw / "ssi" / "B.parquet")
+    _bars(days, [1000.0, 1010.0, 1020.0, 1030.0]).to_parquet(raw / "prices" / "VNINDEX.parquet")
+    _bars(days, [10.0, 11.0, 12.0, 13.0]).to_parquet(raw / "prices" / "A.parquet")
+    _bars(days.delete(2), [20.0, 21.0, 23.0]).to_parquet(raw / "prices" / "B.parquet")
     meta = pd.DataFrame({"symbol": ["A", "B"], "board": ["HSX", "HSX"], "icb2": ["1", None]})
     out = tmp_path / "proc"
     p = build_panel(raw, meta, out)
@@ -49,3 +49,35 @@ def test_infer_band():
     assert band.loc["2014-06-02", "X"] == 0.07
     assert band.loc["2014-06-02", "Y"] == 0.15
     assert band.loc["2013-06-03", "Y"] == 0.05
+
+
+def test_build_panel_drops_zero_close_bars(tmp_path):
+    raw = tmp_path / "raw"
+    (raw / "prices").mkdir(parents=True)
+    days = pd.bdate_range("2026-12-07", periods=3)
+    _bars(days, [1000.0, 1010.0, 1020.0]).to_parquet(raw / "prices" / "VNINDEX.parquet")
+    _bars(days, [10.0, 0.0, 12.0]).to_parquet(raw / "prices" / "A.parquet")
+    p = build_panel(raw, pd.DataFrame({"symbol": ["A"], "board": ["HSX"], "icb2": ["1"]}), tmp_path)
+    assert np.isnan(p.close.loc[days[1], "A"]) and not p.tradable.loc[days[1], "A"]
+
+
+def test_build_panel_value_uses_adjustment_factor(tmp_path):
+    raw = tmp_path / "raw"
+    (raw / "prices").mkdir(parents=True)
+    days = pd.bdate_range("2026-12-07", periods=3)
+    _bars(days, [1000.0, 1010.0, 1020.0]).to_parquet(raw / "prices" / "VNINDEX.parquet")
+    _bars(days, [10.0, 10.0, 10.0]).to_parquet(raw / "prices" / "A.parquet")
+    info = raw / "ssi_info"
+    info.mkdir()
+    pd.DataFrame(
+        {
+            "symbol": "A",
+            "year": 2026,
+            "date": days,
+            "closeRaw": 30.0,
+            "totalMatchVal": 1.0,
+            "totalMatchVol": 1.0,
+        }
+    ).to_parquet(info / "A_2026.parquet")
+    p = build_panel(raw, pd.DataFrame({"symbol": ["A"], "board": ["HSX"], "icb2": ["1"]}), tmp_path)
+    assert np.isclose(p.value["A"].iloc[0], 3000.0)  # F=3 at the sample, flat until the last date

@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from vnalpha.data.adjust import interp_factors, load_samples, sample_factors
+
 FIELDS = ["open", "high", "low", "close", "volume", "value", "band", "tradable"]
 BAND_LEVELS = (0.05, 0.07, 0.10, 0.15)
 
@@ -49,21 +51,26 @@ def infer_band(close: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_panel(raw_dir: Path, symbols_meta: pd.DataFrame, out_dir: Path) -> Panel:
-    ssi = raw_dir / "ssi"
-    vn = pd.read_parquet(ssi / "VNINDEX.parquet")
+    """`close` is VCI backward-adjusted; `value` = close x F x raw volume, i.e. traded value in
+    raw prices, with F from data/adjust.py (F=1 where no stock-info sample exists)."""
+    px = raw_dir / "prices"
+    vn = pd.read_parquet(px / "VNINDEX.parquet")
     cal = vn.index
     syms = sorted(
         s
         for s in symbols_meta.symbol
-        if (ssi / f"{s}.parquet").exists() and s not in ("VNINDEX", "VN30")
+        if (px / f"{s}.parquet").exists() and s not in ("VNINDEX", "VN30")
     )
-    bars = {s: pd.read_parquet(ssi / f"{s}.parquet").reindex(cal) for s in syms}
+    # VCI emits close == 0 bars on some non-trading days: treat as no bar, not a price of 0
+    raw = {s: pd.read_parquet(px / f"{s}.parquet") for s in syms}
+    bars = {s: b[b.close > 0].reindex(cal) for s, b in raw.items()}
     f = {
         c: pd.DataFrame({s: b[c] for s, b in bars.items()}, index=cal)
         for c in ["open", "high", "low", "close", "volume"]
     }
     f["volume"] = f["volume"].fillna(0.0)
-    f["value"] = f["close"].fillna(0.0) * f["volume"]
+    sf = sample_factors(load_samples(raw_dir / "ssi_info"), f["close"])
+    f["value"] = f["close"].fillna(0.0) * interp_factors(sf, cal, syms) * f["volume"]
     f["tradable"] = f["close"].notna()
     f["band"] = infer_band(f["close"])
     icb = symbols_meta.set_index("symbol").icb2.reindex(syms).fillna("Unknown").astype(str)

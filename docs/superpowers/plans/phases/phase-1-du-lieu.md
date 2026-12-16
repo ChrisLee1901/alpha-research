@@ -117,8 +117,8 @@ Như Phase 0 (đổi tên file phase trong prompt). Nếu endpoint SSI trả l�
   - `load_universe(min_value: float = 2e9) -> pd.DataFrame[bool]`.
   - `quality_report(panel: Panel, sample: list[str], out=Path("reports/data_quality.md")) -> dict`.
 
-- [ ] **Step 1:** `sql/universe.sql` chạy trên view long `(date, symbol, value, tradable)` đăng ký từ pandas: tính `n_hist` (đếm phiên có bar tính tới t), `med_value` = median `value` 60 phiên **kết thúc ở phiên trước** ngày xét (`ROWS BETWEEN 60 PRECEDING AND 1 PRECEDING`), lấy ngày giao dịch đầu mỗi tháng làm ngày chọn, lọc `n_hist >= 252 AND med_value >= $min_value`, `QUALIFY row_number() OVER (PARTITION BY date ORDER BY med_value DESC) <= $n`. Python forward-fill thành viên tới ngày chọn kế tiếp.
-- [ ] **Step 2:** Viết test trên panel nhỏ tự dựng:
+- [x] **Step 1:** `sql/universe.sql` chạy trên view long `(date, symbol, value, tradable)` đăng ký từ pandas: tính `n_hist` (đếm phiên có bar tính tới t), `med_value` = median `value` 60 phiên **kết thúc ở phiên trước** ngày xét (`ROWS BETWEEN 60 PRECEDING AND 1 PRECEDING`), lấy ngày giao dịch đầu mỗi tháng làm ngày chọn, lọc `n_hist >= 252 AND med_value >= $min_value`, `QUALIFY row_number() OVER (PARTITION BY date ORDER BY med_value DESC) <= $n`. Python forward-fill thành viên tới ngày chọn kế tiếp.
+- [x] **Step 2:** Viết test trên panel nhỏ tự dựng:
   ```python
   def test_universe_size_and_history():
       u = build_universe(panel, n=3, min_value=0, min_history=5, window=3)
@@ -135,8 +135,8 @@ Như Phase 0 (đổi tên file phase trong prompt). Nếu endpoint SSI trả l�
   def test_universe_excludes_short_history_symbol(): ...  # mã mới niêm yết 10 phiên không bao giờ vào
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 3:** `quality_report`: (a) với 20 mã thanh khoản nhất ngày cuối + 5 mã DELISTED có dữ liệu, so daily return SSI vs VCI vs Yahoo: tương quan, % ngày lệch > 0,5%, MAE; (b) số ngày thiếu bar trong khi `tradable` các ngày kề; (c) số return vượt `band + 0,005` (liệt kê 20 cái lớn nhất); (d) số chuỗi giá đứng ≥ 10 phiên có volume > 0. Gọi mạng chỉ cho VCI/Yahoo của 25 mã mẫu. Ghi markdown kèm ngày chạy và ngày cuối dữ liệu.
-- [ ] **Step 4:** Chạy `uv run vnalpha build`. Kỳ vọng: in khoảng ngày `2010-01-04 → <phiên mới nhất>`, bảng số mã trung bình **theo năm** cho universe 2b/10b/20b, đường dẫn `reports/data_quality.md`. Năm nào universe 2b trung bình < 60 mã → dừng, báo người dùng (chưa được đánh giá factor).
-- [ ] **Step 5:** Ghi vào `docs/decisions.md`: số mã tải được, số mã DELISTED có dữ liệu, kết luận chất lượng (một đoạn).
+- [x] **Step 3:** `quality_report`: (a) với 20 mã thanh khoản nhất ngày cuối + 5 mã DELISTED có dữ liệu, so daily return SSI vs VCI vs Yahoo: tương quan, % ngày lệch > 0,5%, MAE; (b) số ngày thiếu bar trong khi `tradable` các ngày kề; (c) số return vượt `band + 0,005` (liệt kê 20 cái lớn nhất); (d) số chuỗi giá đứng ≥ 10 phiên có volume > 0. Gọi mạng chỉ cho VCI/Yahoo của 25 mã mẫu. Ghi markdown kèm ngày chạy và ngày cuối dữ liệu.
+- [x] **Step 4:** Chạy `uv run vnalpha build`. Kỳ vọng: in khoảng ngày `2010-01-04 → <phiên mới nhất>`, bảng số mã trung bình **theo năm** cho universe 2b/10b/20b, đường dẫn `reports/data_quality.md`. Năm nào universe 2b trung bình < 60 mã → dừng, báo người dùng (chưa được đánh giá factor).
+- [x] **Step 5:** Ghi vào `docs/decisions.md`: số mã tải được, số mã DELISTED có dữ liệu, kết luận chất lượng (một đoạn).
 - [ ] **Step 6 👤:** Hỏi người dùng đọc `reports/data_quality.md` (2 phút). Nếu tương quan return SSI–VCI < 0,99 ở nhiều mã thì dừng để quyết định nguồn.
 - [ ] **Step 7:** Commit `feat(data): point-in-time universe (DuckDB) + data quality report`.

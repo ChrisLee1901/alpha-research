@@ -19,13 +19,43 @@ def download() -> None:
     m = download_all(list(s.symbol) + ["VNINDEX", "VN30"], RAW)
     print(m.status.value_counts().to_dict())
     print("VNINDEX last:", m.set_index("symbol").loc["VNINDEX", "last"])
+    from vnalpha.data.panel import build_panel
+
+    build_panel(RAW, s, PROCESSED)  # F=1 where no sample yet; only used to pick factor candidates
+    fetch_factors()
+
+
+def fetch_factors() -> None:
+    """Sample SSI stock-info pages for symbols that ever reach 0.25e9 median value (resumable)."""
+    from vnalpha.data.adjust import fetch_info, sample_plan
+    from vnalpha.data.panel import load_panel
+
+    p = load_panel(PROCESSED)
+    mx = p.value.rolling(60, min_periods=20).median().max()
+    plan = sample_plan(p.close[mx[mx >= 0.25e9].index])
+    print("stock-info requests planned:", len(plan))
+    print("requests made:", fetch_info(plan, RAW / "ssi_info"))
 
 
 def build() -> None:
     from vnalpha.data.panel import build_panel
+    from vnalpha.data.quality import pick_sample, quality_report
+    from vnalpha.data.universe import build_universe
 
-    p = build_panel(RAW, pd.read_parquet(PROCESSED / "symbols.parquet"), PROCESSED)
+    meta = pd.read_parquet(PROCESSED / "symbols.parquet")
+    p = build_panel(RAW, meta, PROCESSED)
     print(f"panel {p.close.shape}, {p.index[0].date()} -> {p.index[-1].date()}")
+    sizes = {
+        f"{int(v / 1e9)}b": build_universe(p, min_value=v, out_dir=PROCESSED).sum(axis=1)
+        for v in (2e9, 10e9, 20e9)
+    }
+    yearly = pd.DataFrame(sizes).groupby(p.index.year).mean()
+    print(yearly.round(1))
+    r = quality_report(p, pick_sample(p, meta), info_dir=RAW / "ssi_info", sizes=yearly)
+    print(
+        "reports/data_quality.md",
+        {k: v for k, v in r.items() if k[0] != "_" and k not in ("breaches", "cross")},
+    )
 
 
 def main(argv=None) -> None:
