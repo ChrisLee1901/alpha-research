@@ -41,7 +41,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `ic_decay(factor, close, universe, dates, horizons=(1,5,10,20)) -> DataFrame` (index horizon, cột `mean, t_nw`).
   - `stats.py`: `bh_reject(pvals: Sequence[float], q: float = 0.10) -> np.ndarray[bool]` (Benjamini-Hochberg).
 
-- [ ] **Step 1:** Viết test:
+- [x] **Step 1:** Viết test:
   ```python
   def test_forward_returns_lag():          # close 1..10: fwd(h=1,lag=1) tại t=0 bằng 3/2-1; hàng cuối NaN
   def test_labels_purged_at_split_end(cfg):# panel synthetic phủ 2022–2023: split_labels(..., 'dev', h=5) tại valid_end − 3 phiên là NaN
@@ -55,7 +55,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
       assert bh_reject([0.001, 0.02, 0.03, 0.2], q=0.10).tolist() == [True, True, True, False]
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Commit `feat(research): labels, rank IC, Newey-West, BH`.
+- [x] **Step 2:** Commit `feat(research): labels, rank IC, Newey-West, BH`.
 
 ### Task 3.2: Split guard, quintile, turnover, trial log
 
@@ -74,7 +74,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `top_turnover(factor, universe, dates, q=5) -> Series`: tỷ lệ mã trong nhóm top mới so với kỳ trước.
   - `log_trial(...)` (chữ ký ở `00-shared.md`): append CSV với cột `ts, kind, name, split, git_sha, <metrics...>, notes`; tạo header nếu file chưa có; metrics thiếu cột → cột mới (đọc-ghi bằng pandas). `n_trials(kind: str | None = None) -> int` = số cặp `(kind, name)` khác nhau, **không tính** tên có `:` (biến thể). `trial_sharpes(kind="strategy") -> np.ndarray` = `sr_daily` của dòng mới nhất cho mỗi tên không có `:`, split `dev`.
 
-- [ ] **Step 1:** Viết test:
+- [x] **Step 1:** Viết test:
   ```python
   def test_default_split_excludes_test(cfg):
       idx = pd.bdate_range("2012-01-01", "2026-12-16"); df = pd.DataFrame(1.0, idx, ["A"])
@@ -89,7 +89,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
       # 3 lần log, 2 tên khác nhau → n_trials()==2, file có 3 dòng, cột git_sha không rỗng
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Commit `feat(research): split guard, quantiles, turnover, trial log`.
+- [x] **Step 2:** Commit `feat(research): split guard, quantiles, turnover, trial log`.
 
 ### Task 3.3: `vnalpha evaluate` + keep/kill
 
@@ -107,8 +107,8 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `keep_kill(results: dict, cfg) -> pd.DataFrame` cột `trial, t_train, t_valid, bh_pass, hlz_pass, decision, reason`. Luật spec §5.6: keep ⇔ `t_valid ≥ keep_t` và `sign(t_train) == sign(t_valid) > 0` và `bh_reject` (q=`bh_q`, trên p-value valid của 9 trial) đúng.
   - File: `results/factor_eval_dev.json`, `reports/factor_tearsheet.md`, `reports/figures/ic_cum_<trial>.png`, `reports/figures/quintiles.png`, `reports/figures/decay.png`.
 
-- [ ] **Step 1:** Viết test trên synthetic (cfg giả 2 factor: tín hiệu cài sẵn + nhiễu): `keep_kill` giữ factor cài sẵn, kill factor nhiễu; `direction=0` sinh đúng 2 trial; `log_trial` được gọi đúng 1 lần mỗi (trial, split) và 1 lần mỗi (`<trial>:raw`, split); `n_trials('factor')` = số trial (không tính `:raw`). Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Chạy thật `uv run vnalpha evaluate`. Kỳ vọng: in bảng keep/kill; không có ngày ≥ 2023-01-01 trong mọi output (assert trong code).
-- [ ] **Step 3:** Sanity check: nếu bất kỳ |mean rank IC| > 0,10 → dừng, audit leakage (chạy lại `assert_no_lookahead` trên panel thật với 3 ngày cắt) trước khi đi tiếp. Ghi kết quả audit vào `docs/decisions.md`.
-- [ ] **Step 4 👤:** Cho người dùng xem bảng keep/kill (in ra terminal) và so với kỳ vọng tài liệu (momentum null, reversal/turnover có ý nghĩa). Không sửa factor hay luật sau bước này; mọi ý tưởng mới ghi vào `docs/decisions.md` mục "Ideas not pre-registered" và nếu chạy thì phải `log_trial` (tăng N).
-- [ ] **Step 5:** Commit `feat(research): factor evaluation + keep/kill (dev split)` kèm `results/`, `reports/`.
+- [x] **Step 1:** Viết test trên synthetic (cfg giả 2 factor: tín hiệu cài sẵn + nhiễu): `keep_kill` giữ factor cài sẵn, kill factor nhiễu; `direction=0` sinh đúng 2 trial; `log_trial` được gọi đúng 1 lần mỗi (trial, split) và 1 lần mỗi (`<trial>:raw`, split); `n_trials('factor')` = số trial (không tính `:raw`). Chạy → FAIL. Implement. Chạy → PASS.
+- [x] **Step 2:** Chạy thật `uv run vnalpha evaluate`. Kỳ vọng: in bảng keep/kill; không có ngày ≥ 2023-01-01 trong mọi output (assert trong code).
+- [x] **Step 3:** Sanity check: nếu bất kỳ |mean rank IC| > 0,10 → dừng, audit leakage (chạy lại `assert_no_lookahead` trên panel thật với 3 ngày cắt) trước khi đi tiếp. Ghi kết quả audit vào `docs/decisions.md`.
+- [x] **Step 4 👤:** Cho người dùng xem bảng keep/kill (in ra terminal) và so với kỳ vọng tài liệu (momentum null, reversal/turnover có ý nghĩa). Không sửa factor hay luật sau bước này; mọi ý tưởng mới ghi vào `docs/decisions.md` mục "Ideas not pre-registered" và nếu chạy thì phải `log_trial` (tăng N).
+- [x] **Step 5:** Commit `feat(research): factor evaluation + keep/kill (dev split)` kèm `results/`, `reports/`.
