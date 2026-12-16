@@ -47,3 +47,13 @@ def test_bad_values_rejected(tmp_path, old, new, word):
 def test_costs_and_bt_typed():
     cfg = load_config()
     assert cfg.costs.sell_tax == 0.001 and cfg.bt.lot == 100 and cfg.bt.costs is cfg.costs
+
+
+def test_unknown_backtest_key_rejected(tmp_path):
+    bad = tmp_path / "bad.toml"
+    bad.write_text(
+        Path(PREREG).read_text(encoding="utf-8").replace("lot = 100", "lot = 100\nlott = 1", 1),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="lott"):
+        load_config(bad)

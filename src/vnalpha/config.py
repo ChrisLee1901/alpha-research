@@ -53,8 +53,10 @@ def load_config(path: Path = Path("configs/prereg.toml")) -> Config:
         t = tomllib.load(f)
     u, bt, r = t["universe"], t["backtest"], t["rules"]
     costs = Costs(**t["costs"])
-    bt_keys = BTConfig.__dataclass_fields__.keys() - {"costs"}  # `quantiles` lives in Config
-    bt_cfg = BTConfig(**{k: v for k, v in bt.items() if k in bt_keys}, costs=costs)
+    extra = bt.keys() - BTConfig.__dataclass_fields__.keys() - {"quantiles"}  # quantiles: Config
+    if extra:
+        raise ValueError(f"unknown [backtest] keys: {sorted(extra)}")
+    bt_cfg = BTConfig(**{k: v for k, v in bt.items() if k != "quantiles"}, costs=costs)
     return Config(
         train_end=pd.Timestamp(t["split"]["train_end"]),
         valid_end=pd.Timestamp(t["split"]["valid_end"]),

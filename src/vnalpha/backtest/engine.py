@@ -53,7 +53,10 @@ def run_backtest(target: pd.DataFrame, p: Panel, cfg: BTConfig, start=None, end=
     ex = p.index.searchsorted(t.index, side="right")  # exec session = next after signal day
     tgt = {p.index[i]: t.iloc[k].to_numpy() for k, i in enumerate(ex) if i < len(p.index)}
     last_bar = p.close.apply(pd.Series.last_valid_index)
-    delist_day = last_bar.where(last_bar < p.index[-1]).to_numpy()  # NaT: not delisted
+    gap = len(p.index) - 1 - p.index.get_indexer(last_bar)  # sessions without a bar to panel end
+    # shortcut: delisted = no bar for >= 20 sessions to panel end, so a stock delisted in the final
+    # 20 sessions is only valued at its ffilled close; use the symbol's listing status when available
+    delist_day = last_bar.where((gap >= 20) & (last_bar < p.index[-1])).to_numpy()
 
     fr = cfg.frictionless
     c = cfg.costs.scale(0) if fr else cfg.costs

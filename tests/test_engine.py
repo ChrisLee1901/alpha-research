@@ -37,6 +37,9 @@ def test_accounting_invariants(seed):
     assert (r.positions.values % 100 == 0).all()
     assert (r.positions.values >= 0).all()
     assert r.nav.min() > 0
+    cash = r.nav - (r.positions * p.close_ff.fillna(0.0)).sum(axis=1)
+    assert cash.min() >= -1e-6
+    assert (cash + (r.positions * p.close_ff.fillna(0.0)).sum(axis=1)).sub(r.nav).abs().max() < 1e-6
     assert (r.trades["cost"] >= 0).all()
 
 
@@ -84,4 +87,43 @@ def test_delisted_position_exits():
     assert (r.trades["side"] == "delist_exit").sum() == 1
     r2 = run_backtest(w, p, BTConfig(delist_haircut=-0.5))
     assert r2.nav.iloc[-1] < r.nav.iloc[-1] * 0.6
+    after = r.positions.index > last
+    assert (r.nav[after] > 0.95 * r.nav.loc[last]).all()  # proceeds kept as cash, minus costs
     assert set(r.blocked.columns) == {"date", "symbol", "reason"}
+
+
+def test_negative_and_unknown_rejected():
+    p, w = _small()
+    neg = w.copy()
+    neg.iloc[0, :2] = [-0.1, 0.5]
+    with pytest.raises(ValueError):
+        run_backtest(neg, p, BTConfig())
+    with pytest.raises(ValueError):
+        run_backtest(w.assign(ZZZ=0.0), p, BTConfig())
+
+
+def test_delist_needs_sustained_gap():
+    p, _ = _small()
+    a, b = p.close.columns[:2]
+    p = dataclasses.replace(p, close=p.close.copy())
+    p.close.loc[p.index[-1], a] = np.nan  # one-day halt at the end
+    p.close.loc[p.index[-30:], b] = np.nan  # long trailing gap
+    w = pd.DataFrame(0.0, index=p.index[[0]], columns=p.close.columns)
+    w[a] = 0.5
+    w[b] = 0.5
+    r = run_backtest(w, p, BTConfig())
+    ex = r.trades[r.trades["side"] == "delist_exit"]
+    assert list(ex["symbol"]) == [b]
+    assert r.positions[a].iloc[-1] > 0
+
+
+def test_untradable_exec_day_holds_and_logs():
+    p, _ = _small()
+    sym = p.close.columns[0]
+    p = dataclasses.replace(p, close=p.close.copy())
+    p.close.loc[p.index[10], sym] = np.nan  # no bar on the exec day, bars before and after
+    w = pd.DataFrame(0.0, index=p.index[[0, 9]], columns=p.close.columns)
+    w.loc[p.index[0], sym] = 1.0  # buy at p.index[1]; at p.index[10] ask for zero
+    r = run_backtest(w, p, BTConfig())
+    assert r.positions.loc[p.index[10], sym] == r.positions.loc[p.index[9], sym] > 0
+    assert ((r.blocked["date"] == p.index[10]) & (r.blocked["reason"] == "untradable")).any()
