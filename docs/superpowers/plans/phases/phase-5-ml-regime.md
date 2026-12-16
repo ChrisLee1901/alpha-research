@@ -38,7 +38,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `make_dataset(p, universe, cfg, dates) -> tuple[pd.DataFrame, pd.Series]`: `X` index MultiIndex `(date, symbol)` chỉ gồm mã trong universe, 8 cột = `cs_rank` của factor đã tiền xử lý và **nhân chiều khai báo** (`abn_vol_1m` dùng chiều có `t_train` dương, giống `composite_all` ở 4.4); `y` = `cs_rank` của `split_labels(p, cfg, "dev", h=label_h)` tại cùng ngày (purge ở `valid_end`). Bỏ dòng có `y` NaN; feature NaN điền 0.5.
   - `walk_forward(X, y, fit_predict: Callable[[DataFrame, Series, DataFrame], np.ndarray], first_test_year: int = 2016, last_year: int = 2022, embargo_days: int = 10, calendar: DatetimeIndex) -> pd.Series`: với mỗi năm Y: train = mẫu có `date ≤ (phiên đầu năm Y − embargo_days phiên)`; predict = mẫu năm Y; trả Series dự báo index `(date, symbol)`. Chỉ chạy tới `last_year` (dev).
 
-- [ ] **Step 1:** Viết test (synthetic):
+- [x] **Step 1:** Viết test (synthetic):
   ```python
   def test_embargo_respected():
       # fit_predict giả ghi lại (train_max_date, pred_min_date) mỗi năm
@@ -48,7 +48,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   def test_walkforward_deterministic():     # chạy 2 lần với Ridge → kết quả bằng nhau
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Commit `feat(ml): dataset + walk-forward with embargo`.
+- [x] **Step 2:** Commit `feat(ml): dataset + walk-forward with embargo`.
 
 ### Task 5.2: So sánh mô hình + SHAP
 
@@ -68,10 +68,10 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `run_ml_dev(p, universe, cfg) -> dict` ghi `results/ml_dev.json`; mỗi model log 1 trial `kind=model` và 1 trial `kind=strategy` (top quintile của dự báo, costs 1×).
   - `shap_summary(model, X_sample, out=Path("reports/figures/shap_summary.png"))`: LightGBM fit trên toàn bộ mẫu ≤ 2022-12-31 (trừ embargo cuối), `shap.TreeExplainer`, mẫu 20.000 dòng seed 0; lưu thêm `results/shap_importance.json` (mean |SHAP| theo feature).
 
-- [ ] **Step 1:** Viết test (synthetic, 1 feature có tín hiệu + 7 nhiễu): Ridge và LGBM đều có IC OOS > 0 trên feature tín hiệu; `ew_predict` không dùng `y_tr` (đổi y_tr không đổi output); `lgbm_predict` deterministic. Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Chạy thật `uv run vnalpha ml`. Kỳ vọng: bảng 3 model × (IC mean, t_nw, Sharpe gross, Sharpe net, turnover, DSR); thời gian chạy < 15 phút trên máy 16 core.
-- [ ] **Step 3:** Sanity: IC OOS của LGBM > 2 × IC của Ridge **và** > 0,08 → nghi rò rỉ: kiểm lại nhãn/embargo trước khi ghi kết luận; ghi vào `docs/decisions.md`.
-- [ ] **Step 4:** Commit `feat(ml): EW vs ridge vs LightGBM walk-forward + SHAP`.
+- [x] **Step 1:** Viết test (synthetic, 1 feature có tín hiệu + 7 nhiễu): Ridge và LGBM đều có IC OOS > 0 trên feature tín hiệu; `ew_predict` không dùng `y_tr` (đổi y_tr không đổi output); `lgbm_predict` deterministic. Chạy → FAIL. Implement. Chạy → PASS.
+- [x] **Step 2:** Chạy thật `uv run vnalpha ml`. Kỳ vọng: bảng 3 model × (IC mean, t_nw, Sharpe gross, Sharpe net, turnover, DSR); thời gian chạy < 15 phút trên máy 16 core.
+- [x] **Step 3:** Sanity: IC OOS của LGBM > 2 × IC của Ridge **và** > 0,08 → nghi rò rỉ: kiểm lại nhãn/embargo trước khi ghi kết luận; ghi vào `docs/decisions.md`.
+- [x] **Step 4:** Commit `feat(ml): EW vs ridge vs LightGBM walk-forward + SHAP`.
 
 ### Task 5.3: Regime
 
