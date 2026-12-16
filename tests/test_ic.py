@@ -2,15 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from vnalpha.config import load_config
 from vnalpha.research.ic import ic_summary, rank_ic
 from vnalpha.research.labels import forward_returns, rebalance_dates, split_labels
 from vnalpha.synthetic import make_synthetic_panel
-
-
-@pytest.fixture(scope="module")
-def cfg():
-    return load_config()
 
 
 def _full(p):

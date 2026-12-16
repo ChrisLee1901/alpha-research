@@ -27,3 +27,9 @@ def split_range(cfg, split: Split) -> tuple[pd.Timestamp, pd.Timestamp]:
         assert_test_unlocked()
         return cfg.test_start, pd.Timestamp.max
     raise ValueError(f"unknown split {split!r}")
+
+
+def restrict(df: pd.DataFrame, cfg, split: Split = "dev") -> pd.DataFrame:
+    """Rows of df inside the split (default dev; test needs the unlock)."""
+    start, end = split_range(cfg, split)
+    return df.loc[(df.index >= start) & (df.index <= end)]

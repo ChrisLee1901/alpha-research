@@ -1,5 +1,6 @@
 import pytest
 
+from vnalpha.config import load_config
 from vnalpha.synthetic import make_synthetic_panel
 
 
@@ -12,3 +13,8 @@ def synthetic_panel():
 def cut_dates(synthetic_panel):
     idx = synthetic_panel.index
     return [idx[int(len(idx) * q)] for q in (0.40, 0.70, 0.95)]
+
+
+@pytest.fixture(scope="session")
+def cfg():
+    return load_config()
