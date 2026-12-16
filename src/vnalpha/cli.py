@@ -206,6 +206,83 @@ def ml() -> None:
     print(f"runtime {time.time() - t0:.0f}s")
 
 
+def regime() -> None:
+    import json
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from vnalpha.config import load_config
+    from vnalpha.data.panel import load_panel
+    from vnalpha.regime import by_regime, markov_prob_up, regime_labels, reliability
+
+    cfg = load_config()
+    res = Path("results")
+    ic = pd.read_parquet(res / "ic_weekly_dev.parquet")
+    nav = pd.read_parquet(res / "headline_nav_dev.parquet")["net"]
+    bt = json.loads((res / "backtest_dev.json").read_text(encoding="utf-8"))
+    names = ["headline", *bt["headline"]["trials"]]
+    close = load_panel(PROCESSED).index_close
+    assert ic.index.max() < cfg.test_start and nav.index.max() < cfg.test_start
+    lab = regime_labels(close[close.index < cfg.test_start])
+    # IC at signal date d: label as of close d (known then). Weekly net return of week
+    # ending d: label as of the previous week end (known at the week's start).
+    wk = nav.resample("W-FRI").last().pct_change().dropna()
+    series = {f"ic:{n}": ic[n].dropna() for n in names}
+    series["net_return_weekly"] = wk
+    tabs, out = {}, {}
+    for k, v in series.items():
+        al = lab.reindex(lab.index.union(v.index)).ffill().reindex(v.index)
+        if k == "net_return_weekly":
+            al = al.shift(1)
+        tabs[k] = by_regime(v, al)
+        out[k] = {f"{c}={g}": r for (c, g), r in tabs[k].to_dict(orient="index").items()}
+    mw = close[close.index < cfg.test_start].resample("W-FRI").last().pct_change().dropna()
+    mk = markov_prob_up(mw)
+    base = float(mk.outcome.mean())
+    brier = float(((mk.prob_up - mk.outcome) ** 2).mean())
+    brier_base = float(((base - mk.outcome) ** 2).mean())
+    rel = reliability(mk.prob_up, mk.outcome)
+    payload = {
+        "meta": {
+            "split": "dev",
+            "data_end": str(close[close.index < cfg.test_start].index[-1].date()),
+        },
+        "regime": out,
+        "markov": {
+            "n": len(mk),
+            "base_rate": base,
+            "brier": brier,
+            "brier_base_rate": brier_base,
+            "reliability": rel.to_dict(orient="records"),
+        },
+    }
+    (res / "regime_dev.json").write_text(
+        json.dumps(_nan_to_none(payload), indent=1, allow_nan=False), encoding="utf-8"
+    )
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+    for a, (title, key) in zip(
+        ax,
+        [
+            ("Headline weekly rank IC", "ic:headline"),
+            ("Headline weekly net return", "net_return_weekly"),
+        ],
+    ):
+        t = tabs[key]
+        a.bar([f"{c}={int(g)}\nn={int(r.n)}" for (c, g), r in t.iterrows()], t["mean"])
+        a.set_title(title)
+        a.axhline(0, color="k", lw=0.5)
+    fig.tight_layout()
+    fig.savefig("reports/figures/regime.png", dpi=120)
+    with pd.option_context("display.width", 200):
+        for k, t in tabs.items():
+            print(k)
+            print(t.to_string(float_format="%.4f"))
+    print(f"markov n={len(mk)} base={base:.3f} brier={brier:.4f} brier_base={brier_base:.4f}")
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="vnalpha")
     p.add_argument("command", choices=COMMANDS)
@@ -216,6 +293,7 @@ def main(argv=None) -> None:
         "evaluate": evaluate,
         "backtest": backtest,
         "ml": ml,
+        "regime": regime,
     }.get(args.command)
     if fn is None:
         print(f"{args.command}: not implemented", file=sys.stderr)
