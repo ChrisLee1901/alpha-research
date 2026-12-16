@@ -42,10 +42,10 @@ Như Phase 0 (đổi tên file phase trong prompt). Thêm vào prompt: "Không c
   - `write_unlock_record(kind: Literal["initial","extension","bugfix"], path=Path("results/test_unlock.json"), reason: str = "")`: append `{git_sha, utc_time, data_last_date, kind, reason}`. `"extension"` (chỉ thêm ngày mới) chỉ hợp lệ nếu `git diff <sha lần đầu>` trên `configs/` và các phần ảnh hưởng số liệu (`src/vnalpha/{data,factors,research,backtest,ml}/`, `regime.py`, `final.py`) rỗng; `"bugfix"` bắt buộc `reason` không rỗng; ngược lại raise. `report.py` và docs được sửa tự do.
   - Hình: `reports/figures/equity_full.png` (2012 → phiên mới nhất, vạch dọc ở `train_end` và `valid_end`, vùng test tô nhạt).
 
-- [ ] **Step 1:** Viết test: `run_final` raise `PermissionError` khi thiếu env unlock; `write_unlock_record("extension")` raise khi `src/vnalpha/factors/` đã đổi so với sha lần đầu (monkeypatch hàm lấy diff), không raise khi chỉ `report.py` đổi; `"bugfix"` thiếu `reason` → raise; lần đầu ghi `kind="initial"`. Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2 👤:** Chạy `uv run vnalpha download && uv run vnalpha build` để có dữ liệu tới phiên mới nhất. Commit mọi thay đổi còn lại. Hỏi người dùng: "Mở test set bây giờ? Sau bước này không được đổi factor, luật hay tham số." Chờ xác nhận.
-- [ ] **Step 3:** `VNALPHA_UNLOCK_TEST=1 uv run vnalpha final`. Không chỉnh gì sau khi xem số.
-- [ ] **Step 4:** Commit `results: one-shot test-set evaluation (<data_last_date>)`.
+- [x] **Step 1:** Viết test: `run_final` raise `PermissionError` khi thiếu env unlock; `write_unlock_record("extension")` raise khi `src/vnalpha/factors/` đã đổi so với sha lần đầu (monkeypatch hàm lấy diff), không raise khi chỉ `report.py` đổi; `"bugfix"` thiếu `reason` → raise; lần đầu ghi `kind="initial"`. Chạy → FAIL. Implement. Chạy → PASS.
+- [x] **Step 2 👤:** Chạy `uv run vnalpha download && uv run vnalpha build` để có dữ liệu tới phiên mới nhất. Commit mọi thay đổi còn lại. Hỏi người dùng: "Mở test set bây giờ? Sau bước này không được đổi factor, luật hay tham số." Chờ xác nhận.
+- [x] **Step 3:** `VNALPHA_UNLOCK_TEST=1 uv run vnalpha final`. Không chỉnh gì sau khi xem số.
+- [x] **Step 4:** Commit `results: one-shot test-set evaluation (<data_last_date>)`.
 
 ### Task 6.2: Power check + write-up
 
