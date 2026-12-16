@@ -124,11 +124,58 @@ def evaluate() -> None:
         print(kk.to_string(index=False, float_format="%.2f"))
 
 
+def backtest() -> None:
+    import json
+
+    from vnalpha.backtest.strategy import backtest_dev
+    from vnalpha.config import load_config
+    from vnalpha.data.panel import load_panel
+    from vnalpha.data.universe import load_universe
+
+    cfg = load_config()
+    p = load_panel(PROCESSED)
+    fetched = pd.read_csv(RAW / "manifest.csv").fetched_at.max()
+    kk = pd.DataFrame(
+        json.loads(Path("results/factor_eval_dev.json").read_text(encoding="utf-8"))["keep_kill"]
+    )
+    uni = {f"{int(v / 1e9)}b": load_universe(v, PROCESSED) for v in (2e9, 10e9, 20e9)}
+    res = backtest_dev(p, cfg, uni, kk, notes=f"fetched_at={fetched}")
+    sh = lambda st, s: st[s]["sharpe"] if st[s] else np.nan
+    rows = [
+        {
+            "trial": t,
+            "sharpe_gross": sh(r["gross"], "dev"),
+            "sharpe_net": sh(r["net"], "dev"),
+            "net_train": sh(r["net"], "train"),
+            "net_valid": sh(r["net"], "valid"),
+            "turnover": r["turnover"],
+        }
+        for t, r in res["trials"].items()
+    ]
+    print(pd.DataFrame(rows).to_string(index=False, float_format="%.2f"))
+    h = res["headline"]
+    print(f"\nheadline = {' + '.join(h['trials'])} ({h['rule']})")
+    for k, st in {**h["costs"], **{f"univ {k}": v for k, v in h["universe"].items()}}.items():
+        print(
+            f"  {k:9s} sharpe dev {sh(st, 'dev'):.2f} train {sh(st, 'train'):.2f} "
+            f"valid {sh(st, 'valid'):.2f} cagr {st['dev']['cagr']:.3f} mdd {st['dev']['mdd']:.3f}"
+        )
+    print(f"  haircut -0.5 sharpe dev {sh(h['delist_haircut']['-0.5'], 'dev'):.2f}")
+    lo, hi = h["sharpe_ci95"]
+    print(f"  net sharpe 95% CI [{lo:.2f}, {hi:.2f}], DSR {h['dsr']:.3f} (N={h['dsr_n_trials']})")
+    print(f"  mean weekly turnover {h['turnover']:.2f}, break-even cost x{h['break_even_k']:.2f}")
+    print(f"  blocked {h['blocked']}")
+    for k, b in res["benchmarks"].items():
+        print(f"  {k:12s} sharpe dev {sh(b, 'dev'):.2f} cagr {b['dev']['cagr']:.3f}")
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="vnalpha")
     p.add_argument("command", choices=COMMANDS)
     args = p.parse_args(argv)
-    fn = {"download": download, "build": build, "evaluate": evaluate}.get(args.command)
+    fn = {"download": download, "build": build, "evaluate": evaluate, "backtest": backtest}.get(
+        args.command
+    )
     if fn is None:
         print(f"{args.command}: not implemented", file=sys.stderr)
         sys.exit(2)
