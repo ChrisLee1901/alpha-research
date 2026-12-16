@@ -45,7 +45,7 @@ def fetch_pages(meta: pd.DataFrame, cap: int = 10_000) -> None:
     seg.to_parquet(RAW / "hose_segments.parquet", index=False)
     g = seg[~seg.unknown].groupby("symbol")
     meta = meta[["symbol", "board", "icb2"]].assign(
-        hose_start=meta.symbol.map(g.start.min()),
+        hose_start=meta.symbol.map(g.start.apply(lambda s: pd.NaT if s.isna().any() else s.min())),
         hose_end=meta.symbol.map(g.end.apply(lambda e: pd.NaT if e.isna().any() else e.max())),
         exchange_unknown=meta.symbol.isin(seg[seg.unknown].symbol),
     )

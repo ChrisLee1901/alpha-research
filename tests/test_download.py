@@ -122,3 +122,12 @@ def test_vci_transient_failure_never_falls_back_to_ssi(tmp_path):
 
     m = run(["A"], tmp_path, vci=make_fetch(fail={"A"}), ssi=ssi, resume=False)
     assert m.status.tolist() == ["error"] and calls == [] and m.source.tolist() == ["vci"]
+
+
+def test_empty_vci_for_symbol_it_served_before_is_an_error(tmp_path):
+    run(["A"], tmp_path)
+    empty = lambda *a: pd.DataFrame(columns=COLS, index=pd.DatetimeIndex([], name="date"))
+    m = run(["A"], tmp_path, vci=empty, resume=False)
+    assert (
+        m.status.tolist() == ["error"] and m.source.tolist() == ["vci"] and m["rows"].iloc[0] == 4
+    )

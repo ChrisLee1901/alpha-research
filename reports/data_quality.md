@@ -4,7 +4,7 @@ Run date: 2026-12-17; last data date: 2026-12-16; panel 4206 dates x 514 symbols
 
 ## (a) Primary (VCI) vs SSI chart vs Yahoo daily returns
 
-Sample: 25 symbols (VHM, FPT, TCB, VIC, VPB, SSI, HDB, VIX, SHB, HPG, MSN, MBB, BSR, VCB, STB, CTG, MWG, GEX, MSB, ACB, BBC, RDP, BDB, HVG, TS4). Skipped (fetch/parse failure): {'ssi': 1, 'yahoo': 5}. Primary (VCI) vs SSI chart: corr < 0.99 for 4 of 24 symbols (RDP, BDB, HVG, TS4). Yahoo is a weak reference (dividend-adjusted, different calendar) and is reported separately: 20 of its symbols are below 0.99.
+Sample: 25 symbols (VHM, FPT, TCB, VIC, VPB, SSI, HDB, VIX, SHB, HPG, MSN, MBB, BSR, VCB, STB, CTG, MWG, GEX, MSB, ACB, BBC, RDP, HSI, BDB, CYC). Skipped (fetch/parse failure): {'ssi': 1, 'yahoo': 5}. Primary (VCI) vs SSI chart: corr < 0.99 for 4 of 24 symbols (RDP, HSI, BDB, CYC). Yahoo is a weak reference (dividend-adjusted, different calendar) and is reported separately: 20 of its symbols are below 0.99.
 
 Median across symbols:
 
@@ -58,25 +58,25 @@ Per symbol:
 | ACB | yahoo | 1498 | 0.8393 | 0.0968 | 0.0022 |
 | BBC | ssi | 3500 | 0.9929 | 0.0103 | 0.0004 |
 | RDP | ssi | 3449 | 0.9887 | 0.0116 | 0.0008 |
+| HSI | ssi | 2117 | 0.9411 | 0.0557 | 0.0037 |
 | BDB | ssi | 480 | 0.979 | 0.0979 | 0.0045 |
-| HVG | ssi | 2681 | 0.967 | 0.0228 | 0.0011 |
-| TS4 | ssi | 2862 | 0.9713 | 0.028 | 0.0014 |
+| CYC | ssi | 1801 | 0.9804 | 0.02 | 0.0013 |
 
-## (b) Missing bars between tradable days
+## (b) Missing bars between tradable days (includes zero-volume days)
 
-28145 (symbol, date) cells have no bar while the previous and next sessions do.
+28520 (symbol, date) cells have no bar while the previous and next sessions do.
 
 ## (c) Returns exceeding band + 0.005
 
-2387 returns. Largest 20:
+2646 returns. Largest 20:
 
 | date | symbol | ret | band |
 | --- | --- | --- | --- |
 | 2020-04-10 | PSG | 2.0 | 0.15 |
 | 2020-06-12 | PSG | 2.0 | 0.15 |
-| 2020-03-06 | CTN | 1.0 | 0.15 |
 | 2020-06-05 | CTA | 1.0 | 0.15 |
 | 2020-06-19 | CTA | 1.0 | 0.15 |
+| 2020-03-06 | CTN | 1.0 | 0.15 |
 | 2020-05-22 | S96 | 1.0 | 0.15 |
 | 2020-05-15 | SGO | 1.0 | 0.15 |
 | 2019-05-10 | V15 | 1.0 | 0.15 |
@@ -88,14 +88,14 @@ Per symbol:
 | 2013-05-21 | TS4 | 0.9437 | 0.15 |
 | 2016-09-22 | V15 | 0.6667 | 0.15 |
 | 2021-01-22 | V15 | 0.6667 | 0.15 |
+| 2018-02-12 | VLF | 0.6667 | 0.15 |
+| 2018-03-05 | VLF | 0.6667 | 0.15 |
 | 2020-05-08 | V11 | -0.6667 | 0.15 |
 | 2016-09-16 | PSG | 0.6667 | 0.15 |
-| 2016-12-09 | PSG | 0.6667 | 0.15 |
-| 2016-11-25 | VKP | 0.6667 | 0.15 |
 
 ## (d) Stalled prices
 
-174 runs of >= 10 sessions with unchanged close and volume > 0 across 100 symbols; longest 20.
+177 runs of >= 10 sessions with unchanged close and volume > 0 across 101 symbols; longest 20.
 
 ## Largest 3 band breaches per sample symbol, across sources (close, VND)
 
@@ -109,35 +109,65 @@ BDB, ret -0.1695 on 2016-03-21:
 | 2016-03-22 | 2411.6 | nan |
 | 2016-03-23 | 2411.6 | nan |
 
-HVG, ret -0.2128 on 2020-12-25:
+CYC, ret -0.4242 on 2017-05-23:
 
 | date | vci(primary) | ssi |
 | --- | --- | --- |
-| 2020-12-23 | 4700.0 | nan |
-| 2020-12-24 | 4700.0 | nan |
-| 2020-12-25 | 3700.0 | 3700.0 |
-| 2020-12-28 | 3700.0 | nan |
-| 2020-12-29 | 3700.0 | nan |
+| 2017-05-19 | nan | nan |
+| 2017-05-22 | 3300.0 | 3300.0 |
+| 2017-05-23 | 1900.0 | 1900.0 |
+| 2017-05-24 | 1900.0 | 1900.0 |
+| 2017-05-25 | 1900.0 | 1900.0 |
 
-HVG, ret -0.1613 on 2021-07-09:
-
-| date | vci(primary) | ssi |
-| --- | --- | --- |
-| 2021-07-07 | 3100.0 | nan |
-| 2021-07-08 | 3100.0 | nan |
-| 2021-07-09 | 2600.0 | 2600.0 |
-| 2021-07-12 | 2600.0 | nan |
-| 2021-07-13 | 2600.0 | nan |
-
-TS4, ret 0.9437 on 2013-05-21:
+CYC, ret 0.2941 on 2017-12-08:
 
 | date | vci(primary) | ssi |
 | --- | --- | --- |
-| 2013-05-17 | 3486.8 | 3490.0 |
-| 2013-05-20 | 3418.4 | 3420.0 |
-| 2013-05-21 | 6644.3 | 6640.0 |
-| 2013-05-22 | 6720.7 | 6720.0 |
-| 2013-05-23 | 6644.3 | 6640.0 |
+| 2017-12-06 | 2000.0 | 2000.0 |
+| 2017-12-07 | 1700.0 | 1700.0 |
+| 2017-12-08 | 2200.0 | 2200.0 |
+| 2017-12-11 | 2100.0 | 2100.0 |
+| 2017-12-12 | 2000.0 | 2000.0 |
+
+CYC, ret -0.3559 on 2022-09-16:
+
+| date | vci(primary) | ssi |
+| --- | --- | --- |
+| 2022-09-14 | 5900.0 | nan |
+| 2022-09-15 | 5900.0 | nan |
+| 2022-09-16 | 3800.0 | 3800.0 |
+| 2022-09-19 | 3800.0 | nan |
+| 2022-09-20 | 3800.0 | nan |
+
+HSI, ret 0.2143 on 2017-10-16:
+
+| date | vci(primary) | ssi |
+| --- | --- | --- |
+| 2017-10-12 | 1600.0 | nan |
+| 2017-10-13 | 1400.0 | 1400.0 |
+| 2017-10-16 | 1700.0 | nan |
+| 2017-10-17 | 1700.0 | nan |
+| 2017-10-18 | 1700.0 | nan |
+
+HSI, ret -0.2000 on 2020-08-18:
+
+| date | vci(primary) | ssi |
+| --- | --- | --- |
+| 2020-08-14 | 900.0 | nan |
+| 2020-08-17 | 1000.0 | 1000.0 |
+| 2020-08-18 | 800.0 | 800.0 |
+| 2020-08-19 | 800.0 | 800.0 |
+| 2020-08-20 | 900.0 | 900.0 |
+
+HSI, ret -0.2000 on 2024-05-27:
+
+| date | vci(primary) | ssi |
+| --- | --- | --- |
+| 2024-05-23 | 1400.0 | nan |
+| 2024-05-24 | 1500.0 | 1230.0 |
+| 2024-05-27 | 1200.0 | nan |
+| 2024-05-28 | 1200.0 | nan |
+| 2024-05-29 | 1200.0 | nan |
 
 VHM, ret 0.2089 on 2014-09-30:
 
@@ -197,11 +227,11 @@ SSI-chart fallback (VCI had no data), 35 symbols: VIS, VHI, VDM, UTT, TS5, TAC, 
 | year | 2b | 10b | 20b |
 | --- | --- | --- | --- |
 | 2010 | 0.0 | 0.0 | 0.0 |
-| 2011 | 37.0 | 8.8 | 2.4 |
-| 2012 | 43.0 | 11.8 | 3.9 |
-| 2013 | 51.1 | 17.5 | 6.7 |
-| 2014 | 76.6 | 35.3 | 18.9 |
-| 2015 | 70.2 | 34.2 | 19.2 |
+| 2011 | 37.4 | 8.8 | 2.4 |
+| 2012 | 43.7 | 11.8 | 3.9 |
+| 2013 | 51.4 | 17.5 | 6.7 |
+| 2014 | 77.8 | 35.3 | 18.9 |
+| 2015 | 70.6 | 34.2 | 19.2 |
 | 2016 | 93.5 | 39.8 | 18.6 |
 | 2017 | 98.6 | 44.8 | 29.3 |
 | 2018 | 100.1 | 53.2 | 38.5 |
@@ -214,12 +244,12 @@ SSI-chart fallback (VCI had no data), 35 symbols: VIS, VHI, VDM, UTT, TS5, TAC, 
 | 2025 | 150.0 | 132.3 | 110.0 |
 | 2026 | 149.9 | 113.3 | 91.5 |
 
-Years below the 60-symbol gate for the 2b universe: 2011: 37.0, 2012: 43.0, 2013: 51.1. Genuine low liquidity after value reconstruction and HOSE-period masking; accepted by the user, prereg unchanged.
+Years below the 60-symbol gate for the 2b universe: 2011: 37.4, 2012: 43.7, 2013: 51.4. Genuine low liquidity after value reconstruction and HOSE-period masking; accepted by the user, prereg unchanged.
 
 
 ## HOSE-period masking (exchange bands from SSI stock-info)
 
-152 symbols have their pre-HOSE bars masked (first HOSE session after the first observation); 58 symbols left HOSE (bars kept, flagged off-HOSE); 140 symbols never on HOSE were dropped; 19 symbols with no classifiable row are kept and flagged unknown: TEC, SCV, SCA, PXC, MTX, MCD, LYF, KWA, KTW, IBN, HTW, HDS, DLM, DKW, DBW, CVP, CGL, BCO, AUM.
+144 symbols have their pre-HOSE bars masked (first HOSE session after the first observation); 58 symbols left HOSE (bars kept, flagged off-HOSE); 140 symbols never on HOSE were dropped; 19 symbols with no classifiable row are kept and flagged unknown: TEC, SCV, SCA, PXC, MTX, MCD, LYF, KWA, KTW, IBN, HTW, HDS, DLM, DKW, DBW, CVP, CGL, BCO, AUM.
 
 Acceptance checks (first HOSE session):
 

@@ -96,7 +96,11 @@ def build_panel(raw_dir: Path, symbols_meta: pd.DataFrame, out_dir: Path) -> Pan
         _on_hose(seg, syms, cal) if seg is not None else pd.DataFrame(True, index=cal, columns=syms)
     )
     if seg is not None:
-        first = seg[~seg.unknown].groupby("symbol").start.min()
+        first = (
+            seg[~seg.unknown]
+            .groupby("symbol")
+            .start.apply(lambda s: pd.NaT if s.isna().any() else s.min())
+        )
         for s in first.index:
             if s in on and pd.notna(first[s]):
                 for c in ("open", "high", "low", "close", "volume"):

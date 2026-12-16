@@ -168,7 +168,7 @@ def _gate_note(sizes: pd.DataFrame) -> str:
 
 def _exchange_section(seg: pd.DataFrame, n_listed: int | None) -> list[str]:
     ok = seg[~seg.unknown]
-    first = ok.groupby("symbol").start.min()
+    first = ok.groupby("symbol").start.apply(lambda s: pd.NaT if s.isna().any() else s.min())
     cut = first.dropna()
     unk = seg[seg.unknown].symbol.tolist()
     left = ok.groupby("symbol").end.apply(lambda e: e.notna().all())
@@ -263,7 +263,7 @@ def quality_report(
         md += ["Median across symbols:\n", _md(agg), "\nPer symbol:\n", _md(cc.round(4), False)]
     md += [
         (
-            f"\n## (b) Missing bars between tradable days\n\n{n_miss} (symbol, date) cells have no bar "
+            f"\n## (b) Missing bars between tradable days (includes zero-volume days)\n\n{n_miss} (symbol, date) cells have no bar "
             "while the previous and next sessions do.\n"
         ),
         f"## (c) Returns exceeding band + 0.005\n\n{n_breach} returns. Largest 20:\n",

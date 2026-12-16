@@ -129,6 +129,7 @@ def test_pre_hose_bars_masked_post_hose_kept_never_hose_dropped(tmp_path):
 def test_leave_and_return_segments(tmp_path):
     raw, days = _raw(tmp_path, {"A": [10.0] * 6})
     _seg(raw, [("A", pd.NaT, days[1], False), ("A", days[4], pd.NaT, False)])
-    build_panel(raw, _meta(["A"]), tmp_path)
+    p = build_panel(raw, _meta(["A"]), tmp_path)
     oh = pd.read_parquet(tmp_path / "on_hose.parquet")
     assert oh["A"].tolist() == [True, True, False, False, True, True]
+    assert p.close["A"].notna().all()  # on HOSE from the first observation: nothing masked

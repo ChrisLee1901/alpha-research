@@ -26,7 +26,7 @@ MANIFEST_COLS = [
 ]
 
 
-def _fetch(sym, vci, ssi, start, end):
+def _fetch(sym, vci, ssi, start, end, prev_src=""):
     """Return (frame, source). VCI first; SSI only if VCI returns nothing (a transient VCI failure must not swap in
     the unadjusted SSI series, so other exceptions propagate and are recorded as errors)."""
     if sym not in INDICES:
@@ -36,6 +36,8 @@ def _fetch(sym, vci, ssi, start, end):
             df = None
         if df is not None and len(df):
             return df, "vci"
+        if prev_src == "vci":  # empty now but served before: treat as a failure, keep the file
+            raise RuntimeError("VCI returned nothing for a symbol it served before")
     return ssi(sym, start, end), "ssi"
 
 
@@ -73,7 +75,7 @@ def download_all(
         status, err, dups, conflict = "ok", "", 0, False
         src = r.source if r is not None and "source" in r else ""
         try:
-            new, src = _fetch(sym, vci, ssi, start, end)
+            new, src = _fetch(sym, vci, ssi, start, end, src)
             d = new.index.duplicated()
             dups, kept = int(d.sum()), new[~d]
             # keep first row per date; flag if a dropped row's OHLCV differs from the kept one
