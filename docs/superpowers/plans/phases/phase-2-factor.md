@@ -70,7 +70,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `open = close` hôm trước, `high = max(open, close)·(1+|N(0,0.005)|)`, `low = min(open, close)·(1−|N(0,0.005)|)` (để `locked_up`/`ivol` có dữ liệu hợp lệ).
   - Lịch: ngày làm việc từ `start`.
 
-- [ ] **Step 1:** Viết test:
+- [x] **Step 1:** Viết test:
   ```python
   def test_planted_ic_recovered():
       p, s = make_synthetic_panel(ic=0.03, seed=0)
@@ -83,7 +83,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   def test_panel_contract():            # cùng index/columns ở mọi field; value == close*volume; tradable toàn True
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Commit `feat: synthetic panel with planted signal`.
+- [x] **Step 2:** Commit `feat: synthetic panel with planted signal`.
 
 ### Task 2.3: Thư viện 8 factor
 
