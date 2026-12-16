@@ -79,8 +79,8 @@ Như Phase 0 (đổi tên file phase trong prompt). Thêm vào prompt: "Không c
 - **Goal:** Clone sạch chạy được; CI xanh; review không còn lỗi đúng-sai.
 - **Xong khi:** các lệnh dưới pass; CI trên GitHub xanh.
 
-- [ ] **Step 1:** Clone repo sang thư mục tạm, `uv sync --frozen`, `uv run pytest -q`, `uv run ruff check .`. Kỳ vọng: pass, không cần mạng.
-- [ ] **Step 2:** Chạy `/code-review high` trên toàn nhánh; sửa lỗi đúng-sai (không đổi factor/luật/tham số sau khi mở test; nếu buộc phải sửa bug ảnh hưởng số liệu → ghi vào `docs/decisions.md`, chạy lại `final` với `write_unlock_record("bugfix", reason=...)` và nêu rõ trong README).
-- [ ] **Step 3:** Skill `superpowers:verification-before-completion`: đối chiếu từng số trong README với `results/*.json`.
+- [x] **Step 1:** Clone repo sang thư mục tạm, `uv sync --frozen`, `uv run pytest -q`, `uv run ruff check .`. Kỳ vọng: pass, không cần mạng.
+- [x] **Step 2:** Chạy `/code-review high` trên toàn nhánh; sửa lỗi đúng-sai (không đổi factor/luật/tham số sau khi mở test; nếu buộc phải sửa bug ảnh hưởng số liệu → ghi vào `docs/decisions.md`, chạy lại `final` với `write_unlock_record("bugfix", reason=...)` và nêu rõ trong README).
+- [x] **Step 3:** Skill `superpowers:verification-before-completion`: đối chiếu từng số trong README với `results/*.json`.
 - [ ] **Step 4 👤:** Hỏi người dùng cho phép tạo repo GitHub public và push (`gh repo create <tên> --public --source . --push`). Kiểm CI xanh bằng `gh run watch`.
 - [ ] **Step 5:** Repo đã có `graphify-out/` thì chạy `/graphify . --update`.
