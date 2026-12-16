@@ -283,6 +283,42 @@ def regime() -> None:
     print(f"markov n={len(mk)} base={base:.3f} brier={brier:.4f} brier_base={brier_base:.4f}")
 
 
+def final() -> None:
+    """Task 6.1 only, after the user confirmed: VNALPHA_UNLOCK_TEST=1 uv run vnalpha final.
+    First run records kind='initial'; later runs 'extension' (new dates, frozen code) or, with
+    VNALPHA_UNLOCK_REASON set, 'bugfix'."""
+    import os
+
+    from vnalpha.config import load_config
+    from vnalpha.data.panel import load_panel
+    from vnalpha.data.universe import load_universe
+    from vnalpha.final import run_final, write_unlock_record
+    from vnalpha.research.splits import assert_test_unlocked
+
+    assert_test_unlocked()
+    cfg = load_config()
+    p = load_panel(PROCESSED)
+    fetched = pd.read_csv(RAW / "manifest.csv").fetched_at.max()
+    rec = Path("results/test_unlock.json")
+    reason = os.environ.get("VNALPHA_UNLOCK_REASON", "")
+    kind = "initial" if not rec.exists() else ("bugfix" if reason else "extension")
+    write_unlock_record(kind, rec, reason, data_last_date=str(p.index[-1].date()))
+    res = run_final(p, load_universe(2e9, PROCESSED), cfg, notes=f"fetched_at={fetched}")
+    h = res["headline"]
+    print(f"test {h['start']} -> {res['meta']['end']}, headline = {' + '.join(h['trials'])}")
+    for k, st in h["costs"].items():
+        print(f"  costs {k}: sharpe {st['sharpe']:.2f} cagr {st['cagr']:.3f} mdd {st['mdd']:.3f}")
+    lo, hi = h["sharpe_ci95"]
+    print(f"  net sharpe 95% CI [{lo:.2f}, {hi:.2f}], DSR {h['dsr']:.3f} (N={h['dsr_n_trials']})")
+    for k, b in h["benchmarks"].items():
+        print(f"  {k:12s} sharpe {b['sharpe']:.2f} cagr {b['cagr']:.3f}")
+    for t, st in res["factors"]["trials"].items():
+        bh = res["factors"]["bh_reject"][t]
+        print(f"  {t:12s} ic {st['mean']:.4f} t {st['t_nw']:.2f} p {st['p_value']:.3g} bh {bh}")
+    for k, m in res["ml"]["models"].items():
+        print(f"  ml_{k:6s} ic {m['ic']['mean']:.4f} net sharpe {m['net']['sharpe']:.2f}")
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="vnalpha")
     p.add_argument("command", choices=COMMANDS)
@@ -294,6 +330,7 @@ def main(argv=None) -> None:
         "backtest": backtest,
         "ml": ml,
         "regime": regime,
+        "final": final,
     }.get(args.command)
     if fn is None:
         print(f"{args.command}: not implemented", file=sys.stderr)

@@ -10,11 +10,11 @@ from vnalpha.research.labels import split_labels
 from vnalpha.research.splits import split_range
 
 
-def make_dataset(p, universe, cfg, dates, kk) -> tuple[pd.DataFrame, pd.Series]:
+def make_dataset(p, universe, cfg, dates, kk, split="dev") -> tuple[pd.DataFrame, pd.Series]:
     """X: 8 columns = cs_rank of the neutralised, direction-signed factors (two-sided factor: the
-    side with positive t_train in kk, as composite_all); NaN -> 0.5. y: cs_rank of the dev labels
-    (purged at valid_end). Only universe members on `dates`; rows with NaN y dropped."""
-    end = split_range(cfg, "dev")[1]
+    side with positive t_train in kk, as composite_all); NaN -> 0.5. y: cs_rank of the split's labels
+    (purged at the split end). Only universe members on `dates`; rows with NaN y dropped."""
+    end = split_range(cfg, split)[1]
     p, universe = p.slice(None, end), universe.loc[:end]
     t_train = dict(zip(kk.trial, kk.t_train, strict=True))
     cols = universe.columns
@@ -35,7 +35,7 @@ def make_dataset(p, universe, cfg, dates, kk) -> tuple[pd.DataFrame, pd.Series]:
             continue
         feats[f] = long(cs_rank(compute_factor(f, p, cfg, universe) * d))
     X = pd.DataFrame(feats).fillna(0.5)
-    lab = split_labels(p, cfg, "dev", h=cfg.ml["label_h"]).where(universe)
+    lab = split_labels(p, cfg, split, h=cfg.ml["label_h"]).where(universe)
     y = long(cs_rank(lab))
     ok = y.notna()
     return X[ok], y[ok]
