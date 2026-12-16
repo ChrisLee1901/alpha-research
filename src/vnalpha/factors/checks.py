@@ -18,8 +18,9 @@ def assert_no_lookahead(
     for d in cut_dates:
         cut = fn(panel.slice(None, d))
         ref = full.loc[:d]
-        idx, cols = cut.index.intersection(ref.index), cut.columns.intersection(ref.columns)
-        a, b = cut.loc[idx, cols].to_numpy(float), ref.loc[idx, cols].to_numpy(float)
+        if not (cut.index.equals(ref.index) and cut.columns.equals(ref.columns)):
+            raise AssertionError(f"lookahead in {name} at {d.date()}: shape/index mismatch")
+        a, b = cut.to_numpy(float), ref.to_numpy(float)
         bad = int((~(np.isclose(a, b, atol=atol, rtol=0) | (np.isnan(a) & np.isnan(b)))).sum())
         if bad:
             raise AssertionError(f"lookahead in {name} at {d.date()}: {bad} mismatching cells")
