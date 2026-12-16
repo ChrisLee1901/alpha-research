@@ -70,3 +70,31 @@ def test_universe_empty_month_resets():
     u = build_universe(replace(p, value=v), n=3, min_value=1.0, min_history=5, window=3)
     assert u.loc["2020-02-03"].any()  # window ends 01-31: still liquid
     assert not u.loc["2020-03-02":"2020-03-31"].any().any()  # empty pick day -> empty month
+
+
+def test_universe_history_counts_only_prior_sessions():
+    p = _panel()  # E gets its first bar ON the 2020-04-01 pick day
+    c = p.close.copy()
+    c.loc[: pd.Timestamp("2020-03-31"), "E"] = np.nan
+    v = p.value.copy()
+    v.loc[: pd.Timestamp("2020-03-31"), "E"] = 0.0
+    tr = c.notna()
+    q = replace(p, close=c, value=v, tradable=tr)
+    u = build_universe(q, n=5, min_value=0, min_history=1, window=3)
+    assert not u.loc["2020-04-01", "E"]  # its first bar is ON the pick day: no prior history
+
+
+def test_universe_requires_prior_session_tradable_and_on_hose():
+    p = _panel()
+    prev = pd.Timestamp("2020-02-28")  # session before the 2020-03-02 pick
+    v = p.value.copy()
+    v["A"] = 1e12  # A would win every pick on value
+    tr = p.tradable.copy()
+    tr.loc[prev, "A"] = False  # halted on the previous session
+    on = pd.DataFrame(True, index=DAYS, columns=p.close.columns)
+    on.loc[prev, "B"] = False  # B left HOSE
+    u = build_universe(
+        replace(p, value=v, tradable=tr), n=5, min_value=0, min_history=5, window=3, on_hose=on
+    )
+    assert not u.loc["2020-03-02", ["A", "B"]].any() and u.loc["2020-03-02", ["C", "D", "E"]].all()
+    assert u.loc["2020-02-03", "A"]  # still selected a month earlier

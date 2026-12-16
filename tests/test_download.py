@@ -110,3 +110,15 @@ def test_duplicate_conflict_recorded_and_first_kept(tmp_path):
     df = pd.read_parquet(tmp_path / "prices" / "A.parquet")
     assert df.index.is_unique and m["dups"].iloc[0] == 1 and bool(m["dup_conflict"].iloc[0])
     pd.testing.assert_frame_equal(df, ref, check_freq=False)  # first row kept
+
+
+def test_vci_transient_failure_never_falls_back_to_ssi(tmp_path):
+    run(["A"], tmp_path)
+    calls = []
+
+    def ssi(*a):
+        calls.append(a)
+        return make_fetch(mult=7.0)(a[0])
+
+    m = run(["A"], tmp_path, vci=make_fetch(fail={"A"}), ssi=ssi, resume=False)
+    assert m.status.tolist() == ["error"] and calls == [] and m.source.tolist() == ["vci"]

@@ -23,14 +23,22 @@ def build_universe(
     min_history: int = 252,
     window: int = 60,
     out_dir: Path | None = None,
+    on_hose: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """Bool frame shaped like panel.close; membership picked on each month's first session
-    from data up to the previous session, held until the next pick."""
+    from data up to the previous session, held until the next pick. `on_hose` (same shape,
+    default all True) must hold on the previous session too."""
+    on_hose = (
+        on_hose
+        if on_hose is not None
+        else pd.DataFrame(True, index=panel.index, columns=panel.close.columns)
+    )
     long = (
         pd.DataFrame(
             {
                 "value": panel.value.stack(future_stack=True),
                 "tradable": panel.tradable.stack(future_stack=True),
+                "on_hose": on_hose.stack(future_stack=True),
             }
         )
         .rename_axis(["date", "symbol"])

@@ -32,9 +32,10 @@ backward-adjusted, so returns are continuous across these events. Adjusted histo
 when a new corporate action occurs, hence every `download` refetches all history. Note
 value = adjusted close x raw volume understates traded value in early years by the cumulative
 adjustment factor. It is rebuilt as close x F x volume, F = raw close / adjusted close from
-sampled SSI stock-info pages (one page per symbol-year 2010-2020, log-interpolated). Validation on
-30 held-out symbol-years (not used to estimate F): pooled day-level absolute error median 1.7%,
-p90 8.9%. F steps 10-45% at ex-dates, so value is approximate within a year.
+SSI stock-info pages (one 40-session page per symbol-year, 30 Jun or the year's last bar), held
+as a step from the latest sample on/before t. Validation on 30 held-out symbol-years (Oct-Nov
+pages, not used to estimate F): pooled day-level absolute error median 2.8%, p90 13.9%. F steps
+10-45% at ex-dates, so value is approximate within a year (overstated by actions since the sample).
 """
 
 
@@ -139,6 +140,79 @@ def _breach_windows(panel, f, sample, ext) -> list[str]:
     return out
 
 
+EXPECT_START = {"VND": "2017-08-18", "VCG": "2020-12-29", "ACB": "2020-12-09", "SHB": "2021-10-11"}
+DELISTED_CHECK = {
+    "C21": True,
+    "PSH": True,
+    "KHB": False,
+    "SQC": False,
+    "V15": False,
+    "LGM": False,
+    "IBC": False,
+    "PTN": False,
+}  # ever on HOSE?
+ALWAYS_HOSE = ("FPT", "VNM", "REE", "HPG", "MWG", "SSI", "STB", "VIC", "GAS", "PNJ")
+
+
+def _gate_note(sizes: pd.DataFrame) -> str:
+    low = sizes["2b"][sizes["2b"] < 60]
+    low = low[low.index >= 2011]
+    if low.empty:
+        return "\nAll years from 2011 meet the 60-symbol gate for the 2b universe.\n"
+    yrs = ", ".join(f"{y}: {v:.1f}" for y, v in low.items())
+    return (
+        f"\nYears below the 60-symbol gate for the 2b universe: {yrs}. Genuine low liquidity "
+        "after value reconstruction and HOSE-period masking; accepted by the user, prereg unchanged.\n"
+    )
+
+
+def _exchange_section(seg: pd.DataFrame, n_listed: int | None) -> list[str]:
+    ok = seg[~seg.unknown]
+    first = ok.groupby("symbol").start.min()
+    cut = first.dropna()
+    unk = seg[seg.unknown].symbol.tolist()
+    left = ok.groupby("symbol").end.apply(lambda e: e.notna().all())
+    rows = []
+    for s, d in EXPECT_START.items():
+        got = first.get(s, pd.NaT)
+        rows.append(
+            (
+                s,
+                d,
+                str(got.date()) if pd.notna(got) else str(got),
+                "PASS" if str(got)[:10] == d else "FAIL",
+            )
+        )
+    for s in ALWAYS_HOSE:
+        got = first.get(s, "absent")
+        rows.append(
+            (s, "always HOSE", str(got), "PASS" if s in first.index and pd.isna(got) else "FAIL")
+        )
+    for s, want in DELISTED_CHECK.items():
+        got = s in first.index
+        rows.append(
+            (
+                s,
+                "ever on HOSE" if want else "never on HOSE",
+                "ever" if got else "never",
+                "PASS" if got == want else "FAIL",
+            )
+        )
+    dropped = None if n_listed is None else n_listed - seg.symbol.nunique()
+    return [
+        "\n## HOSE-period masking (exchange bands from SSI stock-info)\n",
+        (
+            f"{len(cut)} symbols have their pre-HOSE bars masked (first HOSE session after the first "
+            f"observation); {int(left.sum())} symbols left HOSE (bars kept, flagged off-HOSE); "
+            f"{dropped} symbols never on HOSE were dropped; {len(unk)} symbols with no classifiable "
+            f"row are kept and flagged unknown: {', '.join(unk)}.\n"
+        ),
+        "Acceptance checks (first HOSE session):\n",
+        _md(pd.DataFrame(rows, columns=["symbol", "expected", "found", "result"]), False),
+        "",
+    ]
+
+
 def quality_report(
     panel: Panel,
     sample: list[str],
@@ -146,6 +220,8 @@ def quality_report(
     manifest: Path | None = Path("data/raw/manifest.csv"),
     info_dir: Path | None = None,
     sizes: pd.DataFrame | None = None,
+    segments: pd.DataFrame | None = None,
+    n_listed: int | None = None,
     vci=None,
     yahoo=None,
 ) -> dict:
@@ -157,9 +233,11 @@ def quality_report(
     n_miss = int(f.miss.sum())
     runs = _stall_runs(f[["date", "symbol", "same"]])
     low = cc[cc["corr"] < 0.99] if len(cc) else cc
+    low_ssi = low[low.source == "ssi"].symbol.tolist() if len(low) else []
+    n_ssi = int((cc.source == "ssi").sum()) if len(cc) else 0
     res = {
         "n_cross_rows": len(cc),
-        "n_corr_lt_099": int(low.symbol.nunique()) if len(low) else 0,
+        "n_corr_lt_099": len(low_ssi),
         "skipped": skipped,
         "n_missing_bars": n_miss,
         "n_band_breach": n_breach,
@@ -174,7 +252,10 @@ def quality_report(
         "## (a) Primary (VCI) vs SSI chart vs Yahoo daily returns\n",
         (
             f"Sample: {len(sample)} symbols ({', '.join(sample)}). Skipped (fetch/parse failure): {skipped}. "
-            f"Symbols with corr < 0.99 vs any source (primary = VCI, adjusted): {res['n_corr_lt_099']}.\n"
+            f"Primary (VCI) vs SSI chart: corr < 0.99 for {len(low_ssi)} of {n_ssi} symbols "
+            f"({', '.join(low_ssi)}). Yahoo is a weak reference (dividend-adjusted, different "
+            f"calendar) and is reported separately: {int((low.source == 'yahoo').sum()) if len(low) else 0} "
+            "of its symbols are below 0.99.\n"
         ),
     ]
     if len(cc):
@@ -222,11 +303,10 @@ def quality_report(
         md += [
             "\n## Average universe size by year (symbols)\n",
             _md(sizes.round(1).rename_axis("year")),
-            (
-                "\n2011-2013 are below the 60-symbol gate for the 2b universe: genuine low liquidity "
-                "after value reconstruction; accepted by the user, prereg unchanged.\n"
-            ),
+            _gate_note(sizes),
         ]
+    if segments is not None:
+        md += _exchange_section(segments, n_listed)
     md += [WHY_VCI]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(md), encoding="utf-8")

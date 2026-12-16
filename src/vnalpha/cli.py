@@ -19,39 +19,65 @@ def download() -> None:
     m = download_all(list(s.symbol) + ["VNINDEX", "VN30"], RAW)
     print(m.status.value_counts().to_dict())
     print("VNINDEX last:", m.set_index("symbol").loc["VNINDEX", "last"])
-    from vnalpha.data.panel import build_panel
-
-    build_panel(RAW, s, PROCESSED)  # F=1 where no sample yet; only used to pick factor candidates
-    fetch_factors()
+    fetch_pages(s)
 
 
-def fetch_factors() -> None:
-    """Sample SSI stock-info pages for symbols that ever reach 0.25e9 median value (resumable)."""
-    from vnalpha.data.adjust import fetch_info, sample_plan
-    from vnalpha.data.panel import load_panel
+def fetch_pages(meta: pd.DataFrame, cap: int = 10_000) -> None:
+    """One 40-session stock-info page per symbol-year (adjustment factors + exchange bands),
+    then bisect exchange boundaries; writes hose_segments.parquet and symbols.parquet columns.
+    Resumable: stored pages are skipped."""
+    from vnalpha.data.adjust import fetch_info, page_path, sample_plan
+    from vnalpha.data.exchange import resolve
 
-    p = load_panel(PROCESSED)
-    mx = p.value.rolling(60, min_periods=20).median().max()
-    plan = sample_plan(p.close[mx[mx >= 0.25e9].index])
-    print("stock-info requests planned:", len(plan))
-    print("requests made:", fetch_info(plan, RAW / "ssi_info"))
+    close = {}
+    for s in meta.symbol:
+        f = RAW / "prices" / f"{s}.parquet"
+        if f.exists():
+            c = pd.read_parquet(f, columns=["close"]).close
+            close[s] = c[c > 0]
+    plan = sample_plan(pd.DataFrame(close))
+    todo = sum(not page_path(RAW / "ssi_info", s, e).exists() for s, e in plan)
+    print(f"stock-info pages planned {len(plan)}, to fetch {todo} (cap {cap}, bisection extra)")
+    if todo > cap:
+        sys.exit(f"estimate {todo} exceeds cap {cap}; stopping")
+    n = fetch_info(plan, RAW / "ssi_info")
+    seg, n2 = resolve(list(close), RAW / "ssi_info")
+    seg.to_parquet(RAW / "hose_segments.parquet", index=False)
+    g = seg[~seg.unknown].groupby("symbol")
+    meta = meta[["symbol", "board", "icb2"]].assign(
+        hose_start=meta.symbol.map(g.start.min()),
+        hose_end=meta.symbol.map(g.end.apply(lambda e: pd.NaT if e.isna().any() else e.max())),
+        exchange_unknown=meta.symbol.isin(seg[seg.unknown].symbol),
+    )
+    meta.to_parquet(PROCESSED / "symbols.parquet", index=False)
+    print(f"requests: pages {n}, bisection {n2}; symbols with HOSE segments {g.ngroups}")
 
 
 def build() -> None:
-    from vnalpha.data.panel import build_panel
+    from vnalpha.data.panel import build_panel, load_on_hose
     from vnalpha.data.quality import pick_sample, quality_report
     from vnalpha.data.universe import build_universe
 
     meta = pd.read_parquet(PROCESSED / "symbols.parquet")
     p = build_panel(RAW, meta, PROCESSED)
+    on_hose = load_on_hose(PROCESSED)
     print(f"panel {p.close.shape}, {p.index[0].date()} -> {p.index[-1].date()}")
     sizes = {
-        f"{int(v / 1e9)}b": build_universe(p, min_value=v, out_dir=PROCESSED).sum(axis=1)
+        f"{int(v / 1e9)}b": build_universe(p, min_value=v, out_dir=PROCESSED, on_hose=on_hose).sum(
+            axis=1
+        )
         for v in (2e9, 10e9, 20e9)
     }
     yearly = pd.DataFrame(sizes).groupby(p.index.year).mean()
     print(yearly.round(1))
-    r = quality_report(p, pick_sample(p, meta), info_dir=RAW / "ssi_info", sizes=yearly)
+    r = quality_report(
+        p,
+        pick_sample(p, meta),
+        info_dir=RAW / "ssi_info",
+        sizes=yearly,
+        segments=pd.read_parquet(RAW / "hose_segments.parquet"),
+        n_listed=len(meta),
+    )
     print(
         "reports/data_quality.md",
         {k: v for k, v in r.items() if k[0] != "_" and k not in ("breaches", "cross")},

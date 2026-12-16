@@ -27,11 +27,12 @@ MANIFEST_COLS = [
 
 
 def _fetch(sym, vci, ssi, start, end):
-    """Return (frame, source). VCI first; SSI only if VCI raises or returns nothing."""
+    """Return (frame, source). VCI first; SSI only if VCI returns nothing (a transient VCI failure must not swap in
+    the unadjusted SSI series, so other exceptions propagate and are recorded as errors)."""
     if sym not in INDICES:
         try:
             df = vci(sym)
-        except Exception:  # noqa: BLE001  fall through to SSI
+        except IndexError:  # VCI has no payload for this symbol; any other error propagates
             df = None
         if df is not None and len(df):
             return df, "vci"
@@ -48,7 +49,7 @@ def download_all(
     resume: bool = True,
 ) -> pd.DataFrame:
     # shortcut: every run refetches all history (VCI rewrites adjusted history on corporate
-    # actions); ~650 calls, ~5 min. Upgrade only if the refetch cost becomes a problem.
+    # actions); ~650 calls, ~13 min. Upgrade only if the refetch cost becomes a problem.
     # resume=True skips symbols already ok/empty in today's manifest, so a broken run resumes.
     end = pd.Timestamp(end or date.today())
     out = raw_dir / "prices"
