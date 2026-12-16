@@ -169,13 +169,54 @@ def backtest() -> None:
         print(f"  {k:12s} sharpe dev {sh(b, 'dev'):.2f} cagr {b['dev']['cagr']:.3f}")
 
 
+def ml() -> None:
+    import json
+    import time
+
+    from vnalpha.config import load_config
+    from vnalpha.data.panel import load_panel
+    from vnalpha.data.universe import load_universe
+    from vnalpha.ml.models import run_ml_dev
+
+    t0 = time.time()
+    cfg = load_config()
+    p = load_panel(PROCESSED)
+    fetched = pd.read_csv(RAW / "manifest.csv").fetched_at.max()
+    kk = pd.DataFrame(
+        json.loads(Path("results/factor_eval_dev.json").read_text(encoding="utf-8"))["keep_kill"]
+    )
+    res = run_ml_dev(p, load_universe(2e9, PROCESSED), cfg, kk, notes=f"fetched_at={fetched}")
+    rows = {
+        k: {
+            "ic_mean": m["ic"]["mean"],
+            "t_nw": m["ic"]["t_nw"],
+            "sharpe_gross": m["gross"]["dev"]["sharpe"],
+            "sharpe_net": m["net"]["dev"]["sharpe"],
+            "turnover": m["turnover"],
+            "dsr": m["dsr"],
+        }
+        for k, m in res["models"].items()
+    }
+    meta = res["meta"]
+    print(f"OOS {meta['start']} -> {meta['end']}, rows {meta['n_rows']}")
+    print(pd.DataFrame(rows).T.to_string(float_format="%.3f"))
+    print("DSR N =", res["models"]["ew"]["dsr_n_trials"])
+    imp = json.loads(Path("results/shap_importance.json").read_text(encoding="utf-8"))
+    print("mean |SHAP|:", {k: round(v, 4) for k, v in imp.items()})
+    print(f"runtime {time.time() - t0:.0f}s")
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="vnalpha")
     p.add_argument("command", choices=COMMANDS)
     args = p.parse_args(argv)
-    fn = {"download": download, "build": build, "evaluate": evaluate, "backtest": backtest}.get(
-        args.command
-    )
+    fn = {
+        "download": download,
+        "build": build,
+        "evaluate": evaluate,
+        "backtest": backtest,
+        "ml": ml,
+    }.get(args.command)
     if fn is None:
         print(f"{args.command}: not implemented", file=sys.stderr)
         sys.exit(2)

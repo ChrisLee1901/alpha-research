@@ -31,6 +31,8 @@ def test_embargo_respected():
     assert len(seen) == 7
     for tmax, pmin in seen:
         assert CAL.get_loc(pmin) - CAL.get_loc(tmax) >= 10
+        first = CAL.searchsorted(pd.Timestamp(pmin.year, 1, 1))  # first session of test year
+        assert tmax <= CAL[first - 10]
 
 
 def test_predictions_only_oos_years():
