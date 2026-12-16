@@ -92,7 +92,8 @@ uv run vnalpha report            # tables (+ power check on first run, ~1 min)
 # VNALPHA_UNLOCK_TEST=1 uv run vnalpha final   # test set: already run once, do not re-run
 ```
 
-Times are wall clock on one laptop. Data endpoints are undocumented and may change; `data/` is
+Times are wall clock on one laptop; `build` and the SSI stock-info part of `download` (about
+9,600 page requests on the first run) were not timed. Data endpoints are undocumented and may change; `data/` is
 never committed, so a fresh download will have a newer vintage than the one reported here
 (panel to 2026-12-16, fetched 2026-12-17T00:42).
 

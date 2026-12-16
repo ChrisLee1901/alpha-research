@@ -33,8 +33,9 @@ Nine trials in total (abn_vol_1m in both signs). Splits: train to 2019-12-31, va
 ## 2. Data
 
 - **Prices.** VCI gap-chart back-adjusted daily closes with raw volume for every HSX and
-  delisted stock; SSI iBoard chart for VNINDEX/VN30 and for 37 symbols VCI does not serve
-  (never mixed within a symbol). All endpoints are undocumented.
+  delisted stock; SSI iBoard chart for VNINDEX/VN30 and for 35 stocks VCI does not serve (37
+  SSI series downloaded in all); only 3 of those 35 stocks (KSS, TAC, VIS) remain in the final
+  panel after the HOSE-period cut. Sources are never mixed within a symbol. All endpoints are undocumented.
 - **Exchange membership.** HOSE segments per symbol recovered from SSI stock-info price bands
   (ceiling/reference), bisected to the session; bars before a symbol's first HOSE session are
   masked, bars after it leaves HOSE are kept to avoid survivorship bias.

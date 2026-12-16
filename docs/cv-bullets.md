@@ -4,7 +4,7 @@ Numbers come from `reports/tables.md` (generated from `results/*.json`) and
 `reports/data_quality.md`. Re-check them there after any re-run.
 
 - Built a pre-registered alpha research pipeline on 514 HOSE stocks including delisted names
-  (2010-2026, point-in-time universe): 9 anomaly trials judged on fixed train/valid
+  (price panel 2010-2026, evaluation 2012-2026, point-in-time universe): 9 anomaly trials judged on fixed train/valid
   splits by Newey-West rank IC, Benjamini-Hochberg and Deflated Sharpe, with a 2023-2026 test
   set opened exactly once.
 - Wrote a share-level daily backtester for Vietnamese rules (price limits, T+2, 100-share
@@ -32,8 +32,9 @@ Numbers come from `reports/tables.md` (generated from `results/*.json`) and
    reconstructed so stocks are not selected using their later listing.
 
 3. **Why did LightGBM not beat ridge?**
-   Its IC was similar, but its rankings change more week to week, so turnover was about twice
-   ridge's; at 0.50% round-trip cost that is enough to turn gross profit into a net loss. With
+   On dev its IC was somewhat lower than ridge's with a similar t-stat, and its rankings change
+   more week to week, so turnover was about twice ridge's. At 0.50% round-trip cost that erased
+   its gross edge on dev (net Sharpe +0.06) and reversed it on test (gross 0.45, net -0.24). With
    eight weak, correlated features and a 5-day label, a linear combiner has less to overfit.
 
 4. **What does the Deflated Sharpe tell you here?**
