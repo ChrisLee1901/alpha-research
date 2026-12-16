@@ -69,7 +69,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   `target`: index = ngày tín hiệu, giá trị ≥ 0, tổng mỗi hàng ≤ 1 + 1e-9 (raise `ValueError` nếu vi phạm).
   Mã đang giữ mà không còn bar nào sau ngày d (hủy niêm yết): bán toàn bộ ở close cuối cùng của nó (có chi phí bán, không chặn), ghi `trades.side = "delist_exit"`. Tham số `delist_haircut: float = 0.0` trong `BTConfig` (sensitivity: −0.5 nghĩa là giá thoát = 50% close cuối).
 
-- [ ] **Step 1:** Viết test:
+- [x] **Step 1:** Viết test:
   ```python
   def test_frictionless_matches_vectorized(synthetic_panel):
       p = synthetic_panel; w = random daily target (Dirichlet trên 10 mã, seed 0), index = mọi phiên
@@ -94,7 +94,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   def test_delisted_position_exits():      # mã hết bar giữa kỳ → positions về 0 ở ngày cuối có bar, tiền về cash; haircut -0.5 → NAV thấp hơn
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Commit `feat(backtest): share-based engine with lots and costs`.
+- [x] **Step 2:** Commit `feat(backtest): share-based engine with lots and costs`.
 
 ### Task 4.2: Ma sát thị trường Việt Nam
 
@@ -113,7 +113,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `want` của mỗi mã bị cắt ở `adv_cap × ts_mean(value, adv_window)` tính tới **phiên trước** ngày khớp, chia giá;
   - mỗi lần chặn ghi một dòng vào `blocked`.
 
-- [ ] **Step 1:** Viết test (panel tay 3 mã × 10 phiên):
+- [x] **Step 1:** Viết test (panel tay 3 mã × 10 phiên):
   ```python
   def test_cannot_buy_limit_up():          # ngày khớp mã A close=high, ret=+0.07 → không mua A, blocked reason "locked_up"
   def test_cannot_sell_limit_down():       # đang giữ B, ngày khớp B close=low, ret=-0.07 → vẫn giữ B
@@ -123,7 +123,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   def test_all_targets_locked_keeps_cash():# mọi mã target đều locked_up → positions 0, nav = cash, không exception
   ```
   Chạy → FAIL. Implement. Chạy → PASS. Chạy lại `tests/test_engine.py` → vẫn PASS.
-- [ ] **Step 2:** Commit `feat(backtest): VN frictions (price limits, T+2, ADV cap)`.
+- [x] **Step 2:** Commit `feat(backtest): VN frictions (price limits, T+2, ADV cap)`.
 
 ### Task 4.3: Chỉ số, bootstrap, Deflated Sharpe
 
@@ -144,7 +144,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
     N ≤ 1 → SR0 = 0
     ```
 
-- [ ] **Step 1:** Viết test:
+- [x] **Step 1:** Viết test:
   ```python
   def test_sharpe_known():               # ret seed 0 → sharpe == ret.mean()/ret.std(ddof=1)*sqrt(252) (rel 1e-9)
   def test_sharpe_zero_vol_is_nan():     # return hằng 0.001/ngày → sharpe NaN, không exception
@@ -154,7 +154,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   def test_bootstrap_ci_contains_point():# lo < sharpe < hi, deterministic với seed
   ```
   Chạy → FAIL. Implement (tách `psr_from_moments(sr, n, skew, kurt, sr_star)` để test được giá trị biết trước). Chạy → PASS.
-- [ ] **Step 2:** Commit `feat(backtest): performance metrics, bootstrap CI, PSR/DSR`.
+- [x] **Step 2:** Commit `feat(backtest): performance metrics, bootstrap CI, PSR/DSR`.
 
 ### Task 4.4: `vnalpha backtest` trên dev
 
@@ -179,7 +179,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   4. Benchmark: VNINDEX và equal-weight universe (cùng engine, costs 1×).
   5. Hình `reports/figures/equity_dev.png` (headline gross/net, 2 benchmark, log scale, vạch dọc ở `train_end`).
 
-- [ ] **Step 1:** Viết test trên synthetic: `top_quantile_weights` tổng = 1 và đúng ~20% mã; chiến lược trên tín hiệu cài sẵn (ic=0.05, costs 0) có Sharpe > Sharpe của equal-weight universe; `backtest_dev` không trả ngày ≥ `test_start`. Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** Chạy thật `uv run vnalpha backtest`. Kỳ vọng: in bảng trial × (Sharpe gross, Sharpe net, turnover) và khối headline.
-- [ ] **Step 3:** Sanity: nếu Sharpe net headline > 3 hoặc turnover tuần > 150% → dừng, kiểm lại quy ước khớp lệnh (`shift`) và chi phí trước khi đi tiếp; ghi vào `docs/decisions.md`.
-- [ ] **Step 4:** Commit `feat(backtest): dev-split strategy runs, cost & liquidity sensitivity` kèm `results/`, `reports/figures/`.
+- [x] **Step 1:** Viết test trên synthetic: `top_quantile_weights` tổng = 1 và đúng ~20% mã; chiến lược trên tín hiệu cài sẵn (ic=0.05, costs 0) có Sharpe > Sharpe của equal-weight universe; `backtest_dev` không trả ngày ≥ `test_start`. Chạy → FAIL. Implement. Chạy → PASS.
+- [x] **Step 2:** Chạy thật `uv run vnalpha backtest`. Kỳ vọng: in bảng trial × (Sharpe gross, Sharpe net, turnover) và khối headline.
+- [x] **Step 3:** Sanity: nếu Sharpe net headline > 3 hoặc turnover tuần > 150% → dừng, kiểm lại quy ước khớp lệnh (`shift`) và chi phí trước khi đi tiếp; ghi vào `docs/decisions.md`.
+- [x] **Step 4:** Commit `feat(backtest): dev-split strategy runs, cost & liquidity sensitivity` kèm `results/`, `reports/figures/`.
