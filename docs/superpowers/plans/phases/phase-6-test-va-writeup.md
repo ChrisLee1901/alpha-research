@@ -60,19 +60,19 @@ Như Phase 0 (đổi tên file phase trong prompt). Thêm vào prompt: "Không c
 - Consumes: `results/*.json`, `results/trials.csv`.
 - Produces: `make_tables(results_dir=Path("results")) -> dict[str, str]` trả các bảng markdown (`keep_kill`, `headline`, `cost_sensitivity`, `models`, `regime`, `final_test`, `trial_count`); `vnalpha report` ghi chúng vào `reports/tables.md` và sinh lại mọi hình còn thiếu.
 
-- [ ] **Step 0:** `power_check(n_symbols, n_weeks, ics=(0.01, 0.015, 0.02, 0.03, 0.05), reps=50, seed=0) -> dict` trong `synthetic.py`: với cỡ universe trung bình và số tuần dev thật, tỷ lệ lần `t_nw ≥ 2` cho mỗi IC; IC nhỏ nhất đạt ≥ 80% là "minimum detectable IC". Ghi `results/power.json`. Test nhanh (reps=5) chỉ kiểm tỷ lệ tăng theo IC.
-- [ ] **Step 1:** Implement `make_tables` + test nhỏ trên JSON giả (bảng có đúng số cột, số làm tròn 2–3 chữ số). Chạy `uv run vnalpha report`.
-- [ ] **Step 2:** `README.md` (EN, decision memo, ≤ 1 màn hình đầu):
+- [x] **Step 0:** `power_check(n_symbols, n_weeks, ics=(0.01, 0.015, 0.02, 0.03, 0.05), reps=50, seed=0) -> dict` trong `synthetic.py`: với cỡ universe trung bình và số tuần dev thật, tỷ lệ lần `t_nw ≥ 2` cho mỗi IC; IC nhỏ nhất đạt ≥ 80% là "minimum detectable IC". Ghi `results/power.json`. Test nhanh (reps=5) chỉ kiểm tỷ lệ tăng theo IC.
+- [x] **Step 1:** Implement `make_tables` + test nhỏ trên JSON giả (bảng có đúng số cột, số làm tròn 2–3 chữ số). Chạy `uv run vnalpha report`.
+- [x] **Step 2:** `README.md` (EN, decision memo, ≤ 1 màn hình đầu):
   1. Một câu hỏi nghiên cứu + **một câu kết luận** (ví dụ dạng: "X of 9 pre-registered anomalies survive on 2023–2026 out-of-sample data; the best long-only portfolio earns Sharpe S [CI] net of 0.45% round-trip costs vs VNINDEX V").
   2. Bảng headline (test) + hình `equity_full.png`.
   3. "Why you can trust this": pre-registration commit (link), test set mở một lần (link `test_unlock.json`), N trial + DSR, planted-signal power check, test chống lookahead trong CI.
   4. Reproduce: `uv sync`, `vnalpha download`, `vnalpha build`, rồi `evaluate`, `backtest`, `ml`, `regime`, `report`; ghi thời gian chạy mỗi lệnh.
   5. Limitations (survivorship một phần + delisting haircut, proxy size/turnover, giá điều chỉnh khác nguồn và ảnh hưởng tới lô 100/ngưỡng VND, VNINDEX là chỉ số giá, giả định chưa bán khống, endpoint không tài liệu) và Next steps (VN30F1M hedge/time-series trên cùng harness, fundamentals, C++ kernel).
-- [ ] **Step 3:** `reports/research_report.md` (EN): Hypotheses (copy từ prereg) → Data (+ data quality) → Methodology (quy ước thời gian, universe, tiền xử lý, luật keep/kill, backtester) → Results dev → ML → Regime → **Test-set results** → Robustness (cost, liquidity, regime) → Killed ideas → Limitations → References (Huang-Liu-Shu 2023, Bailey & López de Prado 2014, Harvey-Liu-Zhu 2016, Gu-Kelly-Xiu 2020, Amihud 2002, Kakushadze 2016).
-- [ ] **Step 4:** `reports/tom-tat-vi.md`: 1 trang tiếng Việt, cùng kết luận và 3 con số chính.
-- [ ] **Step 5:** `docs/cv-bullets.md`: 3–4 dòng CV tiếng Anh dạng "verb + what + number" lấy số thật, ví dụ khung: "Built a pre-registered alpha research pipeline on ~650 HOSE stocks (incl. delisted, 2010–2026): N factors × walk-forward, Deflated Sharpe, BH correction"; "Wrote a share-level backtester modelling VN price limits, T+2, 100-share lots, fees and 0.1% sell tax; validated against a vectorized reference"; dòng kết quả với số test thật; dòng ML "LightGBM vs ridge vs equal-weight: <kết luận>". Thêm 5 câu hỏi phỏng vấn có thể bị hỏi + câu trả lời ngắn dựa trên project.
+- [x] **Step 3:** `reports/research_report.md` (EN): Hypotheses (copy từ prereg) → Data (+ data quality) → Methodology (quy ước thời gian, universe, tiền xử lý, luật keep/kill, backtester) → Results dev → ML → Regime → **Test-set results** → Robustness (cost, liquidity, regime) → Killed ideas → Limitations → References (Huang-Liu-Shu 2023, Bailey & López de Prado 2014, Harvey-Liu-Zhu 2016, Gu-Kelly-Xiu 2020, Amihud 2002, Kakushadze 2016).
+- [x] **Step 4:** `reports/tom-tat-vi.md`: 1 trang tiếng Việt, cùng kết luận và 3 con số chính.
+- [x] **Step 5:** `docs/cv-bullets.md`: 3–4 dòng CV tiếng Anh dạng "verb + what + number" lấy số thật, ví dụ khung: "Built a pre-registered alpha research pipeline on ~650 HOSE stocks (incl. delisted, 2010–2026): N factors × walk-forward, Deflated Sharpe, BH correction"; "Wrote a share-level backtester modelling VN price limits, T+2, 100-share lots, fees and 0.1% sell tax; validated against a vectorized reference"; dòng kết quả với số test thật; dòng ML "LightGBM vs ridge vs equal-weight: <kết luận>". Thêm 5 câu hỏi phỏng vấn có thể bị hỏi + câu trả lời ngắn dựa trên project.
 - [ ] **Step 6 👤:** Hỏi người dùng đọc README + cv-bullets và chỉnh giọng văn. Chạy skill `humanizer` trên README nếu người dùng muốn.
-- [ ] **Step 7:** Commit `docs: research report, README memo, CV bullets`.
+- [x] **Step 7:** Commit `docs: research report, README memo, CV bullets`.
 
 ### Task 6.3: Kiểm tái lập + review + push
 
