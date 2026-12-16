@@ -1,0 +1,87 @@
+# Pre-registration: committed before any real-data evaluation. Do not edit after the first evaluation.
+[split]
+train_end = "2019-12-31"
+valid_end = "2022-12-31"
+test_start = "2023-01-01"
+
+[universe]
+n = 150
+min_value = 2e9
+min_value_alts = [10e9, 20e9]
+min_history = 252
+adv_window = 60
+
+[costs]
+fee = 0.0015
+sell_tax = 0.001
+slippage = 0.0005
+
+[backtest]
+init_nav = 1e9
+lot = 100
+adv_cap = 0.10
+adv_window = 20
+lock_tol = 0.003
+settle_days = 2
+quantiles = 5
+
+[rules]
+keep_t = 2.0
+hlz_t = 3.0
+bh_q = 0.10
+
+[factors.rev_1w]
+direction = 1
+neutralize = "size_sector"
+hypothesis = "Short-term reversal: last week's losers outperform next week (MDPI 2023; Huang et al. 2023)."
+
+[factors.abn_vol_1m]
+direction = 0
+neutralize = "size_sector"
+hypothesis = "Abnormal volume predicts returns; direction untested a priori, both signs are tested as 2 trials (Huang et al. 2023)."
+
+[factors.high_52w]
+direction = 1
+neutralize = "size_sector"
+hypothesis = "Stocks near their 52-week high keep outperforming (Huang et al. 2023)."
+
+[factors.ivol_1m]
+direction = -1
+neutralize = "size_sector"
+hypothesis = "High idiosyncratic volatility predicts lower returns (Huang et al. 2023)."
+
+[factors.max_1m]
+direction = -1
+neutralize = "size_sector"
+hypothesis = "Lottery demand: a high 1-month maximum daily return predicts lower returns (Bali et al.; Huang et al. 2023)."
+
+[factors.amihud_3m]
+direction = 1
+neutralize = "size_sector"
+hypothesis = "Illiquid stocks earn a liquidity premium (Amihud 2002)."
+
+[factors.liq_12m]
+direction = -1
+neutralize = "sector"
+hypothesis = "High past turnover/size proxy (12-month log traded value) predicts lower returns (Huang et al. 2023, turnover)."
+
+[factors.mom_12_1]
+direction = 1
+neutralize = "size_sector"
+hypothesis = "Expected null: 12-1 momentum is not significant in Vietnam (Huang et al. 2023, t=0.81)."
+
+[ml]
+ridge_alpha = 1.0
+first_test_year = 2016
+embargo_days = 10
+label_h = 5
+
+[ml.lgbm]
+n_estimators = 300
+learning_rate = 0.03
+num_leaves = 15
+min_child_samples = 200
+subsample = 0.8
+subsample_freq = 1
+colsample_bytree = 0.8
+random_state = 0
