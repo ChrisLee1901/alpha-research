@@ -138,5 +138,5 @@ Như Phase 0 (đổi tên file phase trong prompt). Nếu endpoint SSI trả l�
 - [x] **Step 3:** `quality_report`: (a) với 20 mã thanh khoản nhất ngày cuối + 5 mã DELISTED có dữ liệu, so daily return SSI vs VCI vs Yahoo: tương quan, % ngày lệch > 0,5%, MAE; (b) số ngày thiếu bar trong khi `tradable` các ngày kề; (c) số return vượt `band + 0,005` (liệt kê 20 cái lớn nhất); (d) số chuỗi giá đứng ≥ 10 phiên có volume > 0. Gọi mạng chỉ cho VCI/Yahoo của 25 mã mẫu. Ghi markdown kèm ngày chạy và ngày cuối dữ liệu.
 - [x] **Step 4:** Chạy `uv run vnalpha build`. Kỳ vọng: in khoảng ngày `2010-01-04 → <phiên mới nhất>`, bảng số mã trung bình **theo năm** cho universe 2b/10b/20b, đường dẫn `reports/data_quality.md`. Năm nào universe 2b trung bình < 60 mã → dừng, báo người dùng (chưa được đánh giá factor).
 - [x] **Step 5:** Ghi vào `docs/decisions.md`: số mã tải được, số mã DELISTED có dữ liệu, kết luận chất lượng (một đoạn).
-- [ ] **Step 6 👤:** Hỏi người dùng đọc `reports/data_quality.md` (2 phút). Nếu tương quan return SSI–VCI < 0,99 ở nhiều mã thì dừng để quyết định nguồn.
-- [ ] **Step 7:** Commit `feat(data): point-in-time universe (DuckDB) + data quality report`.
+- [x] **Step 6 👤:** Hỏi người dùng đọc `reports/data_quality.md` (2 phút). Nếu tương quan return SSI–VCI < 0,99 ở nhiều mã thì dừng để quyết định nguồn.
+- [x] **Step 7:** Commit `feat(data): point-in-time universe (DuckDB) + data quality report`.
