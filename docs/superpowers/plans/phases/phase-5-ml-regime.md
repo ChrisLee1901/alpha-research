@@ -89,7 +89,7 @@ Như Phase 0 (đổi tên file phase trong prompt).
   - `by_regime(values: Series, labels: DataFrame) -> DataFrame`: mean, t, n cho mỗi giá trị của mỗi cột nhãn.
   - (stretch) `markov_transition(states: Series) -> DataFrame` (ma trận 3×3, state = tercile return tuần VNINDEX với ngưỡng tính expanding), `reliability(prob_up: Series, outcome: Series, bins=10) -> DataFrame`.
 
-- [ ] **Step 1:** Viết test:
+- [x] **Step 1:** Viết test:
   ```python
   def test_regime_no_lookahead():      # regime_labels(s.loc[:d]) == regime_labels(s).loc[:d] với 3 ngày d
   def test_trend_label_known():        # chuỗi tăng đều 300 phiên → bull == 1.0 ở các ngày ≥ 200
@@ -97,6 +97,6 @@ Như Phase 0 (đổi tên file phase trong prompt).
   def test_markov_rows_sum_to_one():   # (stretch) mỗi hàng ma trận cộng = 1
   ```
   Chạy → FAIL. Implement. Chạy → PASS.
-- [ ] **Step 2:** CLI `regime`: IC tuần (h=5) của các trial keep (hoặc headline composite) và return tuần của headline net, phân rã theo `bull` và `high_vol` trên dev; hình 2 panel cột.
-- [ ] **Step 3 (stretch, cắt đầu tiên):** Markov 3 state cho VNINDEX tuần, xác suất "tuần tới tăng" từ ma trận expanding, reliability curve + Brier score so với base rate. Ghi vào `results/regime_dev.json` mục `markov`.
-- [ ] **Step 4:** Commit `feat: regime breakdown (trend/vol)`.
+- [x] **Step 2:** CLI `regime`: IC tuần (h=5) của các trial keep (hoặc headline composite) và return tuần của headline net, phân rã theo `bull` và `high_vol` trên dev; hình 2 panel cột.
+- [x] **Step 3 (stretch, cắt đầu tiên):** Markov 3 state cho VNINDEX tuần, xác suất "tuần tới tăng" từ ma trận expanding, reliability curve + Brier score so với base rate. Ghi vào `results/regime_dev.json` mục `markov`.
+- [x] **Step 4:** Commit `feat: regime breakdown (trend/vol)`.
