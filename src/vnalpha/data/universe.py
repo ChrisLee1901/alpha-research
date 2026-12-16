@@ -42,7 +42,7 @@ def build_universe(
     picks = con.execute(sql, {"min_value": min_value, "min_history": min_history, "n": n}).df()
     m = np.full(panel.close.shape, np.nan)
     ri = panel.index.get_indexer(picks.date)
-    m[np.unique(ri)] = 0.0
+    m[panel.index.to_series().groupby(panel.index.to_period("M")).cumcount().to_numpy() == 0] = 0.0
     m[ri, panel.close.columns.get_indexer(picks.symbol)] = 1.0
     u = pd.DataFrame(m, index=panel.index, columns=panel.close.columns).ffill().fillna(0.0)
     u = u.astype(bool)

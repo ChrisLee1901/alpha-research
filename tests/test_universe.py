@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 
@@ -47,3 +49,24 @@ def test_universe_excludes_short_history_symbol():
     p = _panel({"E": len(DAYS) - 10})  # lists 10 sessions before the end
     u = build_universe(p, n=5, min_value=0, min_history=20, window=3)
     assert not u["E"].any() and u[list("ABCD")].iloc[-1].all()
+
+
+def test_universe_pick_day_excludes_current_row():
+    p = _panel()
+    pick = pd.Timestamp("2020-03-02")  # first session of March
+    v = p.value.copy()
+    low = v.iloc[v.index.get_loc(pick) - 1].idxmin()  # loser on the previous session
+    v.loc[pick, low] = 1e12  # spike only on the pick day
+    spiked = replace(p, value=v)
+    kw = {"n": 1, "min_value": 0, "min_history": 5, "window": 1}  # median over 1 session
+    base, hot = build_universe(p, **kw), build_universe(spiked, **kw)
+    pd.testing.assert_series_equal(base.loc[pick], hot.loc[pick])  # same-day data is ignored
+
+
+def test_universe_empty_month_resets():
+    p = _panel()
+    v = p.value.copy()
+    v.loc["2020-02-03":"2020-03-01"] = 0.0  # nobody trades from 02-03 through 03-01
+    u = build_universe(replace(p, value=v), n=3, min_value=1.0, min_history=5, window=3)
+    assert u.loc["2020-02-03"].any()  # window ends 01-31: still liquid
+    assert not u.loc["2020-03-02":"2020-03-31"].any().any()  # empty pick day -> empty month
