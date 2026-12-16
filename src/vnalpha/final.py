@@ -251,7 +251,9 @@ def _plot(nav, bench, cfg, fig) -> None:
         ax.axvline(d, color="grey", ls="--", lw=1)
     ax.axvspan(cfg.test_start, nav.index[-1], color="orange", alpha=0.12, label="test")
     ax.set(
-        title="Headline equity 2012 -> last session (log scale)", xlabel="", ylabel="NAV / start"
+        title="Headline equity 2012 -> last session (log scale; continuous run, test numbers use a fresh 2023 start)",
+        xlabel="",
+        ylabel="NAV / start",
     )
     ax.legend(fontsize=8)
     f.tight_layout()
