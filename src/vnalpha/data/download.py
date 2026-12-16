@@ -7,7 +7,17 @@ import pandas as pd
 
 from vnalpha.data.sources import ssi_daily
 
-MANIFEST_COLS = ["symbol", "rows", "first", "last", "status", "error", "fetched_at"]
+MANIFEST_COLS = [
+    "symbol",
+    "rows",
+    "first",
+    "last",
+    "status",
+    "error",
+    "fetched_at",
+    "dups",
+    "dup_conflict",
+]
 
 
 def download_all(
@@ -24,13 +34,19 @@ def download_all(
         path = raw_dir / "ssi" / f"{sym}.parquet"
         old = pd.read_parquet(path) if path.exists() else None
         df, status, err = old, "ok", ""
+        # shortcut: dups/conflict describe this run's fetch only, not earlier runs; fine while dups are rare
+        dups, conflict = 0, False
         try:
             s = pd.Timestamp(start) if old is None else old.index.max() + pd.Timedelta(days=1)
             if s <= end:
                 new = fetch(sym, s, end)
-                new = new[
-                    ~new.index.duplicated()
-                ]  # shortcut: SSI repeats days (STB has two price series 2012-); keep first, audit in 1.3
+                d = new.index.duplicated()
+                dups, kept = int(d.sum()), new[~d]
+                # keep first row per date; flag if a dropped row's OHLCV differs from the kept one
+                conflict = bool(
+                    dups and (new[d].to_numpy() != kept.loc[new.index[d]].to_numpy()).any()
+                )
+                new = kept
                 df = (
                     new
                     if old is None
@@ -52,6 +68,8 @@ def download_all(
                 "status": status,
                 "error": err,
                 "fetched_at": pd.Timestamp.now().isoformat(timespec="seconds"),
+                "dups": dups,
+                "dup_conflict": conflict,
             }
         )
     m = pd.DataFrame(rows, columns=MANIFEST_COLS)
