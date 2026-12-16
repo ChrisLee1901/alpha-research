@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from vnalpha.synthetic import make_synthetic_panel
+from vnalpha.synthetic import make_synthetic_panel, power_check
 
 
 def _ic(p, s):
@@ -39,3 +39,11 @@ def test_panel_contract():
     assert (p.band == 0.07).all().all()
     assert (p.high >= np.maximum(p.open, p.close)).all().all()
     assert (p.low <= np.minimum(p.open, p.close)).all().all()
+
+
+def test_power_rises_with_ic():
+    r = power_check(n_symbols=40, n_weeks=80, ics=(0.0, 0.02, 0.06), reps=5, seed=0)
+    pw = [row["power"] for row in r["rows"]]
+    assert pw == sorted(pw) and pw[-1] > pw[0]
+    assert r["rows"][-1]["ic_h5_mean"] > r["rows"][0]["ic_h5_mean"]
+    assert r["min_detectable_ic"] in (None, 0.02, 0.06)

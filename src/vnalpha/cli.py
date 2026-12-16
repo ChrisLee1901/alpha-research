@@ -283,6 +283,44 @@ def regime() -> None:
     print(f"markov n={len(mk)} base={base:.3f} brier={brier:.4f} brier_base={brier_base:.4f}")
 
 
+def report() -> None:
+    """Tables from results/ into reports/tables.md and the embedded blocks of README.md and
+    reports/research_report.md. Computes results/power.json once if missing (needs data/)."""
+    import json
+    import time
+
+    from vnalpha.report import FIGURES, write_report
+
+    t0 = time.time()
+    res = Path("results")
+    if not (res / "power.json").exists():
+        from vnalpha.config import load_config
+        from vnalpha.data.universe import load_universe
+        from vnalpha.synthetic import power_check
+
+        cfg = load_config()
+        size = load_universe(2e9, PROCESSED).sum(axis=1)
+        size = size[size > 0]
+        fe = json.loads((res / "factor_eval_dev.json").read_text(encoding="utf-8"))["trials"]
+        n_test = json.loads((res / "final_test.json").read_text(encoding="utf-8"))
+        n_test = n_test["factors"]["trials"]["ivol_1m"]["n"]
+        dev, test = size[size.index < cfg.test_start], size[size.index >= cfg.test_start]
+        valid = dev[dev.index > cfg.train_end]
+        win = {
+            "dev": (dev, fe["ivol_1m"]["train"]["n"] + fe["ivol_1m"]["valid"]["n"]),
+            "valid (keep rule)": (valid, fe["ivol_1m"]["valid"]["n"]),
+            "test": (test, n_test),
+        }
+        pw = {k: power_check(round(s.mean()), n) for k, (s, n) in win.items()}
+        (res / "power.json").write_text(json.dumps(pw, indent=1), encoding="utf-8")
+    docs = [d for d in (Path("README.md"), Path("reports/research_report.md")) if d.exists()]
+    missing = write_report(res, Path("reports"), docs)
+    for f in missing:
+        print(f"missing figure reports/figures/{f}: produced by `vnalpha {FIGURES[f]}`")
+    print(f"reports/tables.md written; blocks refreshed in {[str(d) for d in docs]}")
+    print(f"runtime {time.time() - t0:.0f}s")
+
+
 def final() -> None:
     """Task 6.1 only, after the user confirmed: VNALPHA_UNLOCK_TEST=1 uv run vnalpha final.
     First run records kind='initial'; later runs 'extension' (new dates, frozen code) or, with
@@ -330,6 +368,7 @@ def main(argv=None) -> None:
         "backtest": backtest,
         "ml": ml,
         "regime": regime,
+        "report": report,
         "final": final,
     }.get(args.command)
     if fn is None:

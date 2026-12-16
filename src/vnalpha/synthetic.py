@@ -53,3 +53,44 @@ def make_synthetic_panel(
         sector=pd.Series([f"sec{i % 5}" for i in range(n_symbols)], index=cols, name="sector"),
     )
     return panel, df(s)
+
+
+def power_check(
+    n_symbols: int, n_weeks: int, ics=(0.01, 0.015, 0.02, 0.03, 0.05), reps: int = 50, seed: int = 0
+) -> dict:
+    """Share of planted-signal panels where the weekly h=5 rank IC has Newey-West t >= 2 (the
+    keep threshold). `ic` is the planted 1-day IC; ic_h5_mean/std are what the repo's weekly
+    h=5 IC actually measures. Minimum detectable IC = smallest planted ic with power >= 0.8.
+    Synthetic noise is idiosyncratic only, so IC std is lower than on real data (optimistic)."""
+    from vnalpha.research.ic import ic_summary, rank_ic
+    from vnalpha.research.labels import forward_returns
+
+    rows = []
+    for ic in ics:
+        t, means, stds = [], [], []
+        for r in range(reps):
+            p, s = make_synthetic_panel(n_weeks * 5 + 7, n_symbols, ic, seed + r)
+            uni = s.notna()
+            w = rank_ic(s, forward_returns(p.close, 5), uni, p.close.index[::5])
+            st = ic_summary(w, 5)
+            t.append(st["t_nw"])
+            means.append(st["mean"])
+            stds.append(st["std"])
+        rows.append(
+            {
+                "ic": ic,
+                "power": float(np.mean(np.array(t) >= 2.0)),
+                "ic_h5_mean": float(np.mean(means)),
+                "ic_h5_std": float(np.mean(stds)),
+            }
+        )
+    ok = [r["ic"] for r in rows if r["power"] >= 0.8]
+    return {
+        "n_symbols": n_symbols,
+        "n_weeks": n_weeks,
+        "reps": reps,
+        "seed": seed,
+        "t_threshold": 2.0,
+        "rows": rows,
+        "min_detectable_ic": min(ok) if ok else None,
+    }
