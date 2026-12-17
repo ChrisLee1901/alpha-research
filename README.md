@@ -32,6 +32,8 @@ decimal in this README's prose is not in the generated tables (`reports/tables.m
 Net Sharpe 95% CI [-0.62, 1.41], DSR 0.233 (N=13 dev strategy trials), mean weekly turnover 46.3%.
 <!-- /table -->
 
+Turnover is two-sided (buys plus sells) as a share of NAV per weekly rebalance.
+
 ![Headline net equity vs VNINDEX, 2012-2026](reports/figures/equity_full.png)
 
 The figure is one continuous run of the frozen headline rule from 2012 (dashed lines: end of
