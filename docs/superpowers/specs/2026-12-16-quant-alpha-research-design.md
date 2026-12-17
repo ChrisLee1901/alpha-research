@@ -4,7 +4,7 @@
 
 ## 1. Mục đích và lý do
 
-Project portfolio để đưa vào CV ứng tuyển **Quant Researcher / Quant Research Intern** (JD mẫu: Quant Research Intern HCM của Saphabot). Người đọc là người tuyển quant: họ muốn thấy ứng viên **biết khi nào alpha là thật**, không phải thấy một Sharpe đẹp.
+Project portfolio để đưa vào CV ứng tuyển **Quant Researcher / Quant Research Intern** (JD mẫu: Quant Research Intern HCM của [employer]). Người đọc là người tuyển quant: họ muốn thấy ứng viên **biết khi nào alpha là thật**, không phải thấy một Sharpe đẹp.
 
 Câu hỏi nghiên cứu: *Những anomaly đã được công bố trên thị trường cổ phiếu Việt Nam (turnover, reversal, 52-week high, IVOL, MAX, illiquidity, momentum) còn tạo ra alpha **sau phí, thuế và ràng buộc giao dịch thật** trên HOSE giai đoạn 2012–2026 không? ML có cải thiện được so với tổ hợp tuyến tính đơn giản không?*
 

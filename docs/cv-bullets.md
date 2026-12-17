@@ -11,19 +11,19 @@ Numbers come from `reports/tables.md` (generated from `results/*.json`) and
   lots, 0.15% fees, 0.1% sell tax, ADV cap, delisting exit), validated against a vectorised
   reference and tested in CI for lookahead.
 - Out of sample (2023-2026), the 2 surviving anomalies kept a positive IC (the only 2 of 9 to
-  pass BH), but the long-only portfolio earned net Sharpe 0.32 (95% CI [-0.62, 1.41]) vs 0.75
-  for VNINDEX; reported as an honest null.
-- Compared equal-weight vs ridge vs LightGBM in walk-forward: ridge led net of costs
-  (dev net Sharpe 0.75, test 0.49); LightGBM's IC did not translate, as turnover near 100% a
+  pass BH). The long-only portfolio still earned net Sharpe 0.32 (95% CI [-0.62, 1.41]) vs 0.75
+  for VNINDEX, and I reported it as a null.
+- Compared equal-weight vs ridge vs LightGBM in walk-forward. Ridge led net of costs
+  (dev net Sharpe 0.75, test 0.49). LightGBM's IC did not translate: turnover near 100% a
   week erased its edge (test net Sharpe -0.24).
 
 ## Likely interview questions
 
 1. **Your strategy lost to the index. Why is this a good project?**
-   Because the question was answered properly. Signals, signs, splits, costs and the keep/kill
-   rule were committed before any real-data evaluation (`6ebc5e3`), and the test set was opened
-   once. The two kept signals replicated out of sample at the IC level; the portfolio did not
-   beat VNINDEX after costs. Showing that without tuning the test set is the point.
+   Signals, signs, splits, costs and the keep/kill rule were committed before any real-data
+   evaluation (`6ebc5e3`), and the test set was opened once. The two kept signals replicated
+   out of sample at the IC level. The portfolio did not beat VNINDEX after costs, and I did not
+   tune anything on the test set to change that.
 
 2. **How did you avoid lookahead?**
    Signal at close t, fill at close t+1, labels computed on a panel cut at each split end.

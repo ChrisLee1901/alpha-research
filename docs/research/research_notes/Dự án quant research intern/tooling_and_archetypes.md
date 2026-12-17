@@ -188,7 +188,7 @@ The best-scoped choice for this JD is archetype (a), VN cross-sectional factor r
 6. Close with a "what I would try next" section (better data: fundamentals, sector labels, intraday).
 
 ### Gaps
-- The employer's asset focus (VN equities vs VN30F vs crypto) is unknown, and it materially changes which archetype is most relevant. Worth asking the user. The job poster's headline ("Founder Saphabot | AI Engineer") hints at a trading-bot product but does not settle the market.
+- The employer's asset focus (VN equities vs VN30F vs crypto) is unknown, and it materially changes which archetype is most relevant. Worth asking the user. The job poster's headline ("Founder [employer] | AI Engineer") hints at a trading-bot product but does not settle the market.
 - VN short-selling rules as of Dec 2026 were not verified this session. Prior knowledge says retail covered short selling of cash equities is not yet operational, which needs confirmation.
 - No verified free source for VN sector classification or for delisted-ticker histories (survivorship-free universe).
 - Realistic VN brokerage commission levels for 2026 were not sourced; the 0.15% per side above is an assumption to state explicitly in the write-up.
