@@ -229,13 +229,24 @@ def run_final(
     (out / "final_test.json").write_text(
         json.dumps(_nan_to_none(res), indent=1, allow_nan=False), encoding="utf-8"
     )
-    # figure only: the same headline rule run continuously 2012 -> end (not a reported number)
-    full = run(top_quantile_weights(score, universe, reb, cfg.quantiles)).nav
-    _plot(full, bench, cfg, fig)
+    equity_figure(p, universe, cfg, kk, fig)
     return res
 
 
-def _plot(nav, bench, cfg, fig) -> None:
+def equity_figure(p, universe, cfg, kk, fig=Path("reports/figures")) -> None:
+    """Figure only (no trials logged, no numbers reported): the frozen headline rule and the
+    equal-weight universe run continuously 2012 -> end, against VNINDEX."""
+    reb = rebalance_dates(p.index)
+    score = composite_score(p, cfg, headline_trials(kk)[0], universe)
+
+    def nav(w):
+        return run_backtest(w, p, cfg.bt, start=w.index[w.sum(axis=1) > 0][0]).nav
+
+    full = nav(top_quantile_weights(score, universe, reb, cfg.quantiles))
+    _plot(full, nav(equal_weight_universe(universe, reb)), p.index_close, cfg, Path(fig))
+
+
+def _plot(nav, ew, bench, cfg, fig) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -246,6 +257,8 @@ def _plot(nav, bench, cfg, fig) -> None:
     (nav / nav.iloc[0]).plot(ax=ax, label="headline net (1x costs)", lw=1)
     b = bench.reindex(nav.index)
     (b / b.iloc[0]).plot(ax=ax, label="VNINDEX", lw=1)
+    e = ew.reindex(nav.index).dropna()
+    (e / e.iloc[0]).plot(ax=ax, label="equal-weight universe (net)", lw=1)
     ax.set_yscale("log")
     for d in (cfg.train_end, cfg.valid_end):
         ax.axvline(d, color="grey", ls="--", lw=1)

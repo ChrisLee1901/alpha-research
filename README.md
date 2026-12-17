@@ -34,7 +34,7 @@ Net Sharpe 95% CI [-0.62, 1.41], DSR 0.233 (N=13 dev strategy trials), mean week
 
 Turnover is two-sided (buys plus sells) as a share of NAV per weekly rebalance.
 
-![Headline net equity vs VNINDEX, 2012-2026](reports/figures/equity_full.png)
+![Headline net equity vs VNINDEX and equal-weight universe, 2012-2026](reports/figures/equity_full.png)
 
 The figure is one continuous run of the frozen headline rule from 2012 (dashed lines: end of
 train and of valid; shaded: test). The table above comes from a separate, fresh portfolio
