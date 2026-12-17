@@ -71,7 +71,7 @@ Như Phase 0 (đổi tên file phase trong prompt). Thêm vào prompt: "Không c
 - [x] **Step 3:** `reports/research_report.md` (EN): Hypotheses (copy từ prereg) → Data (+ data quality) → Methodology (quy ước thời gian, universe, tiền xử lý, luật keep/kill, backtester) → Results dev → ML → Regime → **Test-set results** → Robustness (cost, liquidity, regime) → Killed ideas → Limitations → References (Huang-Liu-Shu 2023, Bailey & López de Prado 2014, Harvey-Liu-Zhu 2016, Gu-Kelly-Xiu 2020, Amihud 2002, Kakushadze 2016).
 - [x] **Step 4:** `reports/tom-tat-vi.md`: 1 trang tiếng Việt, cùng kết luận và 3 con số chính.
 - [x] **Step 5:** `docs/cv-bullets.md`: 3–4 dòng CV tiếng Anh dạng "verb + what + number" lấy số thật, ví dụ khung: "Built a pre-registered alpha research pipeline on ~650 HOSE stocks (incl. delisted, 2010–2026): N factors × walk-forward, Deflated Sharpe, BH correction"; "Wrote a share-level backtester modelling VN price limits, T+2, 100-share lots, fees and 0.1% sell tax; validated against a vectorized reference"; dòng kết quả với số test thật; dòng ML "LightGBM vs ridge vs equal-weight: <kết luận>". Thêm 5 câu hỏi phỏng vấn có thể bị hỏi + câu trả lời ngắn dựa trên project.
-- [ ] **Step 6 👤:** Hỏi người dùng đọc README + cv-bullets và chỉnh giọng văn. Chạy skill `humanizer` trên README nếu người dùng muốn.
+- [x] **Step 6 👤:** Hỏi người dùng đọc README + cv-bullets và chỉnh giọng văn. Chạy skill `humanizer` trên README nếu người dùng muốn.
 - [x] **Step 7:** Commit `docs: research report, README memo, CV bullets`.
 
 ### Task 6.3: Kiểm tái lập + review + push
@@ -82,5 +82,5 @@ Như Phase 0 (đổi tên file phase trong prompt). Thêm vào prompt: "Không c
 - [x] **Step 1:** Clone repo sang thư mục tạm, `uv sync --frozen`, `uv run pytest -q`, `uv run ruff check .`. Kỳ vọng: pass, không cần mạng.
 - [x] **Step 2:** Chạy `/code-review high` trên toàn nhánh; sửa lỗi đúng-sai (không đổi factor/luật/tham số sau khi mở test; nếu buộc phải sửa bug ảnh hưởng số liệu → ghi vào `docs/decisions.md`, chạy lại `final` với `write_unlock_record("bugfix", reason=...)` và nêu rõ trong README).
 - [x] **Step 3:** Skill `superpowers:verification-before-completion`: đối chiếu từng số trong README với `results/*.json`.
-- [ ] **Step 4 👤:** Hỏi người dùng cho phép tạo repo GitHub public và push (`gh repo create <tên> --public --source . --push`). Kiểm CI xanh bằng `gh run watch`.
-- [ ] **Step 5:** Repo đã có `graphify-out/` thì chạy `/graphify . --update`.
+- [x] **Step 4 👤:** Hỏi người dùng cho phép tạo repo GitHub public và push (`gh repo create <tên> --public --source . --push`). Kiểm CI xanh bằng `gh run watch`.
+- [x] **Step 5:** Repo đã có `graphify-out/` thì chạy `/graphify . --update`.
